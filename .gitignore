@@ -1,4 +1,4 @@
-# Environment files
+# Environment files and secrets
 .env
 .env.*
 !.env.example
@@ -13,6 +13,15 @@ __pycache__/
 .venv/
 venv/
 
+# Node
+node_modules/
+dist/
+coverage/
+
 # IDE
 .vscode/
 .idea/
+
+# OS files
+.DS_Store
+Thumbs.db
