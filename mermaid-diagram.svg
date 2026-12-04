@@ -1,0 +1,340 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1218.348 1458" width="1218.348" height="1458" style="--bg:#18181B;--fg:#F4F4F5;--line:#71717A;--muted:#A1A1AA;--surface:#27272A;--border:#3F3F46;background:var(--bg)">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;display=swap');
+  text { font-family: 'Inter', system-ui, sans-serif; }
+  .mono { font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, monospace; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+</defs>
+<polyline class="er-relationship" data-entity1="DEVELOPER_PROFILES" data-entity2="REPOSITORIES" data-cardinality1="one" data-cardinality2="zero-many" data-identifying="true" data-label="owns" points="246.2,208.5 266.2,208.5 266.2,480 503.56600000000003,480" fill="none" stroke="var(--_line)" stroke-width="1" />
+<polyline class="er-relationship" data-entity1="DEVELOPER_PROFILES" data-entity2="DEVELOPER_SKILLS" data-cardinality1="one" data-cardinality2="zero-many" data-identifying="true" data-label="demonstrates" points="246.2,261 256.2,261 256.2,743.3333333333334 503.56600000000003,743.3333333333334" fill="none" stroke="var(--_line)" stroke-width="1" />
+<polyline class="er-relationship" data-entity1="DEVELOPER_PROFILES" data-entity2="ANALYSIS_RUNS" data-cardinality1="one" data-cardinality2="zero-many" data-identifying="true" data-label="triggers" points="246.2,156 503.56600000000003,156" fill="none" stroke="var(--_line)" stroke-width="1" />
+<polyline class="er-relationship" data-entity1="SKILLS" data-entity2="SKILL_ALIASES" data-cardinality1="one" data-cardinality2="zero-many" data-identifying="true" data-label="maps_from" points="246.2,829.1666666666666 266.2,829.1666666666666 266.2,974 503.56600000000003,974" fill="none" stroke="var(--_line)" stroke-width="1" />
+<polyline class="er-relationship" data-entity1="SKILLS" data-entity2="DEVELOPER_SKILLS" data-cardinality1="one" data-cardinality2="zero-many" data-identifying="true" data-label="referenced_in" points="246.2,798.6666666666666 503.56600000000003,798.6666666666666" fill="none" stroke="var(--_line)" stroke-width="1" />
+<polyline class="er-relationship" data-entity1="SKILLS" data-entity2="JOB_SKILLS" data-cardinality1="one" data-cardinality2="zero-many" data-identifying="true" data-label="required_by" points="246.2,859.6666666666666 256.2,859.6666666666666 256.2,1142 503.56600000000003,1142" fill="none" stroke="var(--_line)" stroke-width="1" />
+<polyline class="er-relationship" data-entity1="JOB_POSTINGS" data-entity2="JOB_SKILLS" data-cardinality1="one" data-cardinality2="zero-many" data-identifying="true" data-label="requires" points="246.2,1190 503.56600000000003,1190" fill="none" stroke="var(--_line)" stroke-width="1" />
+<polyline class="er-relationship" data-entity1="JOB_POSTINGS" data-entity2="JOB_MATCHES" data-cardinality1="one" data-cardinality2="zero-many" data-identifying="true" data-label="scored_in" points="246.2,1304 256.2,1304 256.2,1308 885.548,1308 885.548,226 965.548,226" fill="none" stroke="var(--_line)" stroke-width="1" />
+<polyline class="er-relationship" data-entity1="ANALYSIS_RUNS" data-entity2="JOB_MATCHES" data-cardinality1="one" data-cardinality2="zero-many" data-identifying="true" data-label="produces" points="729.566,156 965.548,156" fill="none" stroke="var(--_line)" stroke-width="1" />
+<g class="entity" data-id="DEVELOPER_PROFILES" data-label="DEVELOPER_PROFILES">
+  <rect x="40" y="103.5" width="206.2" height="210" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <rect x="40" y="103.5" width="206.2" height="34" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="143.1" y="120.5" text-anchor="middle" font-size="13" font-weight="700" fill="var(--_text)" dy="4.55">DEVELOPER_PROFILES</text>
+  <line x1="40" y1="137.5" x2="246.2" y2="137.5" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <rect x="46" y="141.5" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="57.155" y="148.5" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">PK</text>
+  <text x="76.31" y="148.5" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">uuid</tspan></text>
+  <text x="238.2" y="148.5" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">id</tspan></text>
+  <rect x="46" y="163.5" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="57.155" y="170.5" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">UK</text>
+  <text x="76.31" y="170.5" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="238.2" y="170.5" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">github_username</tspan></text>
+  <text x="48" y="192.5" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">bigint</tspan></text>
+  <text x="238.2" y="192.5" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">github_id</tspan></text>
+  <text x="48" y="214.5" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="238.2" y="214.5" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">avatar_url</tspan></text>
+  <text x="48" y="236.5" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="238.2" y="236.5" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">bio</tspan></text>
+  <text x="48" y="258.5" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">int</tspan></text>
+  <text x="238.2" y="258.5" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">public_repos_count</tspan></text>
+  <text x="48" y="280.5" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">jsonb</tspan></text>
+  <text x="238.2" y="280.5" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">raw_metadata</tspan></text>
+  <text x="48" y="302.5" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">timestamp</tspan></text>
+  <text x="238.2" y="302.5" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">last_synced_at</tspan></text>
+</g>
+<g class="entity" data-id="REPOSITORIES" data-label="REPOSITORIES">
+  <rect x="503.56600000000003" y="342" width="193" height="276" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <rect x="503.56600000000003" y="342" width="193" height="34" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="600.066" y="359" text-anchor="middle" font-size="13" font-weight="700" fill="var(--_text)" dy="4.55">REPOSITORIES</text>
+  <line x1="503.56600000000003" y1="376" x2="696.566" y2="376" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <rect x="509.56600000000003" y="380" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="520.721" y="387" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">PK</text>
+  <text x="539.876" y="387" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">uuid</tspan></text>
+  <text x="688.566" y="387" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">id</tspan></text>
+  <rect x="509.56600000000003" y="402" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="520.721" y="409" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">FK</text>
+  <text x="539.876" y="409" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">uuid</tspan></text>
+  <text x="688.566" y="409" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">developer_id</tspan></text>
+  <text x="511.56600000000003" y="431" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">bigint</tspan></text>
+  <text x="688.566" y="431" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">github_repo_id</tspan></text>
+  <text x="511.56600000000003" y="453" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="688.566" y="453" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">name</tspan></text>
+  <text x="511.56600000000003" y="475" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="688.566" y="475" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">primary_language</tspan></text>
+  <text x="511.56600000000003" y="497" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">jsonb</tspan></text>
+  <text x="688.566" y="497" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">languages_bytes</tspan></text>
+  <text x="511.56600000000003" y="519" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">jsonb</tspan></text>
+  <text x="688.566" y="519" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">detected_manifests</tspan></text>
+  <text x="511.56600000000003" y="541" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">jsonb</tspan></text>
+  <text x="688.566" y="541" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">topics</tspan></text>
+  <text x="511.56600000000003" y="563" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">int</tspan></text>
+  <text x="688.566" y="563" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">stars_count</tspan></text>
+  <text x="511.56600000000003" y="585" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">boolean</tspan></text>
+  <text x="688.566" y="585" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">is_fork</tspan></text>
+  <text x="511.56600000000003" y="607" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">timestamp</tspan></text>
+  <text x="688.566" y="607" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">pushed_at</tspan></text>
+</g>
+<g class="entity" data-id="DEVELOPER_SKILLS" data-label="DEVELOPER_SKILLS">
+  <rect x="503.56600000000003" y="688" width="186.4" height="166" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <rect x="503.56600000000003" y="688" width="186.4" height="34" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="596.7660000000001" y="705" text-anchor="middle" font-size="13" font-weight="700" fill="var(--_text)" dy="4.55">DEVELOPER_SKILLS</text>
+  <line x1="503.56600000000003" y1="722" x2="689.966" y2="722" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <rect x="509.56600000000003" y="726" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="520.721" y="733" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">PK</text>
+  <text x="539.876" y="733" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">uuid</tspan></text>
+  <text x="681.966" y="733" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">id</tspan></text>
+  <rect x="509.56600000000003" y="748" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="520.721" y="755" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">FK</text>
+  <text x="539.876" y="755" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">uuid</tspan></text>
+  <text x="681.966" y="755" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">developer_id</tspan></text>
+  <rect x="509.56600000000003" y="770" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="520.721" y="777" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">FK</text>
+  <text x="539.876" y="777" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">uuid</tspan></text>
+  <text x="681.966" y="777" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">skill_id</tspan></text>
+  <text x="511.56600000000003" y="799" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">float</tspan></text>
+  <text x="681.966" y="799" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">proficiency_score</tspan></text>
+  <text x="511.56600000000003" y="821" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">jsonb</tspan></text>
+  <text x="681.966" y="821" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">evidence_repos</tspan></text>
+  <text x="511.56600000000003" y="843" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="681.966" y="843" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">source</tspan></text>
+</g>
+<g class="entity" data-id="ANALYSIS_RUNS" data-label="ANALYSIS_RUNS">
+  <rect x="503.56600000000003" y="40" width="226" height="232" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <rect x="503.56600000000003" y="40" width="226" height="34" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="616.566" y="57" text-anchor="middle" font-size="13" font-weight="700" fill="var(--_text)" dy="4.55">ANALYSIS_RUNS</text>
+  <line x1="503.56600000000003" y1="74" x2="729.566" y2="74" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <rect x="509.56600000000003" y="78" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="520.721" y="85" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">PK</text>
+  <text x="539.876" y="85" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">uuid</tspan></text>
+  <text x="721.566" y="85" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">id</tspan></text>
+  <rect x="509.56600000000003" y="100" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="520.721" y="107" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">FK</text>
+  <text x="539.876" y="107" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">uuid</tspan></text>
+  <text x="721.566" y="107" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">developer_id</tspan></text>
+  <text x="511.56600000000003" y="129" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="721.566" y="129" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">status</tspan></text>
+  <text x="511.56600000000003" y="151" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="721.566" y="151" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">target_role</tspan></text>
+  <text x="511.56600000000003" y="173" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="721.566" y="173" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">matcher_version</tspan></text>
+  <text x="511.56600000000003" y="195" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">float</tspan></text>
+  <text x="721.566" y="195" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">overall_readiness_score</tspan></text>
+  <text x="511.56600000000003" y="217" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">jsonb</tspan></text>
+  <text x="721.566" y="217" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">top_skill_gaps</tspan></text>
+  <text x="511.56600000000003" y="239" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">timestamp</tspan></text>
+  <text x="721.566" y="239" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">created_at</tspan></text>
+  <text x="511.56600000000003" y="261" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">timestamp</tspan></text>
+  <text x="721.566" y="261" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">completed_at</tspan></text>
+</g>
+<g class="entity" data-id="SKILLS" data-label="SKILLS">
+  <rect x="106.19999999999999" y="768.1666666666666" width="140" height="122" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <rect x="106.19999999999999" y="768.1666666666666" width="140" height="34" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="176.2" y="785.1666666666666" text-anchor="middle" font-size="13" font-weight="700" fill="var(--_text)" dy="4.55">SKILLS</text>
+  <line x1="106.19999999999999" y1="802.1666666666666" x2="246.2" y2="802.1666666666666" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <rect x="112.19999999999999" y="806.1666666666666" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="123.35499999999999" y="813.1666666666666" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">PK</text>
+  <text x="142.51" y="813.1666666666666" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">uuid</tspan></text>
+  <text x="238.2" y="813.1666666666666" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">id</tspan></text>
+  <rect x="112.19999999999999" y="828.1666666666666" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="123.35499999999999" y="835.1666666666666" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">UK</text>
+  <text x="142.51" y="835.1666666666666" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="238.2" y="835.1666666666666" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">slug</tspan></text>
+  <text x="114.19999999999999" y="857.1666666666666" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="238.2" y="857.1666666666666" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">name</tspan></text>
+  <text x="114.19999999999999" y="879.1666666666666" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="238.2" y="879.1666666666666" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">category</tspan></text>
+</g>
+<g class="entity" data-id="SKILL_ALIASES" data-label="SKILL_ALIASES">
+  <rect x="503.56600000000003" y="924" width="146.8" height="100" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <rect x="503.56600000000003" y="924" width="146.8" height="34" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="576.966" y="941" text-anchor="middle" font-size="13" font-weight="700" fill="var(--_text)" dy="4.55">SKILL_ALIASES</text>
+  <line x1="503.56600000000003" y1="958" x2="650.366" y2="958" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <rect x="509.56600000000003" y="962" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="520.721" y="969" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">PK</text>
+  <text x="539.876" y="969" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">uuid</tspan></text>
+  <text x="642.366" y="969" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">id</tspan></text>
+  <rect x="509.56600000000003" y="984" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="520.721" y="991" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">FK</text>
+  <text x="539.876" y="991" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">uuid</tspan></text>
+  <text x="642.366" y="991" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">skill_id</tspan></text>
+  <rect x="509.56600000000003" y="1006" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="520.721" y="1013" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">UK</text>
+  <text x="539.876" y="1013" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="642.366" y="1013" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">alias</tspan></text>
+</g>
+<g class="entity" data-id="JOB_SKILLS" data-label="JOB_SKILLS">
+  <rect x="503.56600000000003" y="1094" width="186.4" height="144" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <rect x="503.56600000000003" y="1094" width="186.4" height="34" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="596.7660000000001" y="1111" text-anchor="middle" font-size="13" font-weight="700" fill="var(--_text)" dy="4.55">JOB_SKILLS</text>
+  <line x1="503.56600000000003" y1="1128" x2="689.966" y2="1128" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <rect x="509.56600000000003" y="1132" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="520.721" y="1139" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">PK</text>
+  <text x="539.876" y="1139" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">uuid</tspan></text>
+  <text x="681.966" y="1139" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">id</tspan></text>
+  <rect x="509.56600000000003" y="1154" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="520.721" y="1161" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">FK</text>
+  <text x="539.876" y="1161" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">uuid</tspan></text>
+  <text x="681.966" y="1161" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">job_id</tspan></text>
+  <rect x="509.56600000000003" y="1176" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="520.721" y="1183" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">FK</text>
+  <text x="539.876" y="1183" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">uuid</tspan></text>
+  <text x="681.966" y="1183" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">skill_id</tspan></text>
+  <text x="511.56600000000003" y="1205" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="681.966" y="1205" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">requirement_type</tspan></text>
+  <text x="511.56600000000003" y="1227" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">float</tspan></text>
+  <text x="681.966" y="1227" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">weight</tspan></text>
+</g>
+<g class="entity" data-id="JOB_POSTINGS" data-label="JOB_POSTINGS">
+  <rect x="59.79999999999998" y="1076" width="186.4" height="342" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <rect x="59.79999999999998" y="1076" width="186.4" height="34" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="153" y="1093" text-anchor="middle" font-size="13" font-weight="700" fill="var(--_text)" dy="4.55">JOB_POSTINGS</text>
+  <line x1="59.79999999999998" y1="1110" x2="246.2" y2="1110" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <rect x="65.79999999999998" y="1114" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="76.95499999999998" y="1121" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">PK</text>
+  <text x="96.10999999999999" y="1121" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">uuid</tspan></text>
+  <text x="238.2" y="1121" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">id</tspan></text>
+  <text x="67.79999999999998" y="1143" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="238.2" y="1143" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">source_provider</tspan></text>
+  <text x="67.79999999999998" y="1165" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="238.2" y="1165" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">external_id</tspan></text>
+  <rect x="65.79999999999998" y="1180" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="76.95499999999998" y="1187" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">UK</text>
+  <text x="96.10999999999999" y="1187" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="238.2" y="1187" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">content_hash</tspan></text>
+  <text x="67.79999999999998" y="1209" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="238.2" y="1209" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">title</tspan></text>
+  <text x="67.79999999999998" y="1231" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="238.2" y="1231" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">company</tspan></text>
+  <text x="67.79999999999998" y="1253" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="238.2" y="1253" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">location</tspan></text>
+  <text x="67.79999999999998" y="1275" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">boolean</tspan></text>
+  <text x="238.2" y="1275" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">is_remote</tspan></text>
+  <text x="67.79999999999998" y="1297" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">text</tspan></text>
+  <text x="238.2" y="1297" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">description_clean</tspan></text>
+  <text x="67.79999999999998" y="1319" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">string</tspan></text>
+  <text x="238.2" y="1319" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">apply_url</tspan></text>
+  <text x="67.79999999999998" y="1341" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">numeric</tspan></text>
+  <text x="238.2" y="1341" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">salary_min</tspan></text>
+  <text x="67.79999999999998" y="1363" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">numeric</tspan></text>
+  <text x="238.2" y="1363" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">salary_max</tspan></text>
+  <text x="67.79999999999998" y="1385" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">timestamp</tspan></text>
+  <text x="238.2" y="1385" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">posted_at</tspan></text>
+  <text x="67.79999999999998" y="1407" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">boolean</tspan></text>
+  <text x="238.2" y="1407" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">is_active</tspan></text>
+</g>
+<g class="entity" data-id="JOB_MATCHES" data-label="JOB_MATCHES">
+  <rect x="965.548" y="86" width="212.79999999999998" height="210" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <rect x="965.548" y="86" width="212.79999999999998" height="34" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="1071.948" y="103" text-anchor="middle" font-size="13" font-weight="700" fill="var(--_text)" dy="4.55">JOB_MATCHES</text>
+  <line x1="965.548" y1="120" x2="1178.348" y2="120" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <rect x="971.548" y="124" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="982.703" y="131" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">PK</text>
+  <text x="1001.858" y="131" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">uuid</tspan></text>
+  <text x="1170.348" y="131" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">id</tspan></text>
+  <rect x="971.548" y="146" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="982.703" y="153" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">FK</text>
+  <text x="1001.858" y="153" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">uuid</tspan></text>
+  <text x="1170.348" y="153" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">analysis_run_id</tspan></text>
+  <rect x="971.548" y="168" width="22.31" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+  <text x="982.703" y="175" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">FK</text>
+  <text x="1001.858" y="175" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">uuid</tspan></text>
+  <text x="1170.348" y="175" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">job_id</tspan></text>
+  <text x="973.548" y="197" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">float</tspan></text>
+  <text x="1170.348" y="197" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">overall_score</tspan></text>
+  <text x="973.548" y="219" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">float</tspan></text>
+  <text x="1170.348" y="219" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">skill_coverage_score</tspan></text>
+  <text x="973.548" y="241" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">float</tspan></text>
+  <text x="1170.348" y="241" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">text_similarity_score</tspan></text>
+  <text x="973.548" y="263" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">jsonb</tspan></text>
+  <text x="1170.348" y="263" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">matched_skills</tspan></text>
+  <text x="973.548" y="285" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">jsonb</tspan></text>
+  <text x="1170.348" y="285" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">missing_skills</tspan></text>
+</g>
+<line x1="250.2" y1="202.5" x2="250.2" y2="214.5" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="254.2" y1="202.5" x2="254.2" y2="214.5" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="487" x2="487.56600000000003" y2="480" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="480" x2="487.56600000000003" y2="480" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="473" x2="487.56600000000003" y2="480" stroke="var(--_line)" stroke-width="1.25" />
+<circle cx="483.56600000000003" cy="480" r="4" fill="var(--bg)" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="250.2" y1="255" x2="250.2" y2="267" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="254.2" y1="255" x2="254.2" y2="267" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="750.3333333333334" x2="487.56600000000003" y2="743.3333333333334" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="743.3333333333334" x2="487.56600000000003" y2="743.3333333333334" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="736.3333333333334" x2="487.56600000000003" y2="743.3333333333334" stroke="var(--_line)" stroke-width="1.25" />
+<circle cx="483.56600000000003" cy="743.3333333333334" r="4" fill="var(--bg)" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="250.2" y1="150" x2="250.2" y2="162" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="254.2" y1="150" x2="254.2" y2="162" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="163" x2="487.56600000000003" y2="156" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="156" x2="487.56600000000003" y2="156" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="149" x2="487.56600000000003" y2="156" stroke="var(--_line)" stroke-width="1.25" />
+<circle cx="483.56600000000003" cy="156" r="4" fill="var(--bg)" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="250.2" y1="823.1666666666666" x2="250.2" y2="835.1666666666666" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="254.2" y1="823.1666666666666" x2="254.2" y2="835.1666666666666" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="981" x2="487.56600000000003" y2="974" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="974" x2="487.56600000000003" y2="974" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="967" x2="487.56600000000003" y2="974" stroke="var(--_line)" stroke-width="1.25" />
+<circle cx="483.56600000000003" cy="974" r="4" fill="var(--bg)" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="250.2" y1="792.6666666666666" x2="250.2" y2="804.6666666666666" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="254.2" y1="792.6666666666666" x2="254.2" y2="804.6666666666666" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="805.6666666666666" x2="487.56600000000003" y2="798.6666666666666" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="798.6666666666666" x2="487.56600000000003" y2="798.6666666666666" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="791.6666666666666" x2="487.56600000000003" y2="798.6666666666666" stroke="var(--_line)" stroke-width="1.25" />
+<circle cx="483.56600000000003" cy="798.6666666666666" r="4" fill="var(--bg)" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="250.2" y1="853.6666666666666" x2="250.2" y2="865.6666666666666" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="254.2" y1="853.6666666666666" x2="254.2" y2="865.6666666666666" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="1149" x2="487.56600000000003" y2="1142" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="1142" x2="487.56600000000003" y2="1142" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="1135" x2="487.56600000000003" y2="1142" stroke="var(--_line)" stroke-width="1.25" />
+<circle cx="483.56600000000003" cy="1142" r="4" fill="var(--bg)" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="250.2" y1="1184" x2="250.2" y2="1196" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="254.2" y1="1184" x2="254.2" y2="1196" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="1197" x2="487.56600000000003" y2="1190" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="1190" x2="487.56600000000003" y2="1190" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="499.56600000000003" y1="1183" x2="487.56600000000003" y2="1190" stroke="var(--_line)" stroke-width="1.25" />
+<circle cx="483.56600000000003" cy="1190" r="4" fill="var(--bg)" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="250.2" y1="1298" x2="250.2" y2="1310" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="254.2" y1="1298" x2="254.2" y2="1310" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="961.548" y1="233" x2="949.548" y2="226" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="961.548" y1="226" x2="949.548" y2="226" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="961.548" y1="219" x2="949.548" y2="226" stroke="var(--_line)" stroke-width="1.25" />
+<circle cx="945.548" cy="226" r="4" fill="var(--bg)" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="733.566" y1="150" x2="733.566" y2="162" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="737.566" y1="150" x2="737.566" y2="162" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="961.548" y1="163" x2="949.548" y2="156" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="961.548" y1="156" x2="949.548" y2="156" stroke="var(--_line)" stroke-width="1.25" />
+<line x1="961.548" y1="149" x2="949.548" y2="156" stroke="var(--_line)" stroke-width="1.25" />
+<circle cx="945.548" cy="156" r="4" fill="var(--bg)" stroke="var(--_line)" stroke-width="1.25" />
+<rect x="248.90099999999998" y="442.783" width="34.598" height="20.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="0.5" />
+<text x="266.2" y="452.933" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">owns</text>
+<rect x="219.29899999999998" y="610.6996666666668" width="73.80200000000002" height="20.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="0.5" />
+<text x="256.2" y="620.8496666666667" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">demonstrates</text>
+<rect x="351.05000000000007" y="145.85" width="47.666" height="20.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="0.5" />
+<text x="374.88300000000004" y="156" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">triggers</text>
+<rect x="272.0993333333333" y="963.85" width="60.734" height="20.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="0.5" />
+<text x="302.4663333333333" y="974" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">maps_from</text>
+<rect x="336.20000000000005" y="788.5166666666667" width="77.36600000000001" height="20.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="0.5" />
+<text x="374.88300000000004" y="798.6666666666666" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">referenced_in</text>
+<rect x="221.67499999999998" y="1109.3663333333334" width="69.05000000000001" height="20.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="0.5" />
+<text x="256.2" y="1119.5163333333335" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">required_by</text>
+<rect x="349.26800000000003" y="1179.85" width="51.230000000000004" height="20.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="0.5" />
+<text x="374.88300000000004" y="1190" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">requires</text>
+<rect x="856.369" y="1038.524" width="58.358" height="20.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="0.5" />
+<text x="885.548" y="1048.674" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">scored_in</text>
+<rect x="819.566" y="145.85" width="55.982" height="20.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="0.5" />
+<text x="847.557" y="156" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">produces</text>
+</svg>
