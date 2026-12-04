@@ -71,12 +71,7 @@ class GitHubRepository:
     @property
     def is_eligible(self) -> bool:
         """Whether the repository contains meaningful non-forked source code."""
-        return (
-            not self.is_fork
-            and not self.is_archived
-            and not self.is_disabled
-            and self.size > 0
-        )
+        return not self.is_fork and not self.is_archived and not self.is_disabled and self.size > 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -359,6 +354,86 @@ class GitHubClient(BaseAsyncAPIClient):
             open_issues=open_issues,
         )
 
+    async def get_languages(self, owner: str, repo: str) -> dict[str, int]:
+        """Fetch Linguist language byte counts (`GET /repos/{owner}/{repo}/languages`).
+
+        Returns `{}` for repositories without detectable code. A missing repository
+        raises `APINotFoundError`.
+        """
+        clean_owner = self._validate_segment(owner, "owner")
+        clean_repo = self._validate_segment(repo, "repo")
+        path = f"/repos/{quote(clean_owner, safe='')}/{quote(clean_repo, safe='')}/languages"
+
+        data = await self._get_json(path)
+        if not isinstance(data, dict):
+            raise InvalidResponseError(
+                "Expected a JSON object for GitHub languages response.",
+                provider=self.provider_name,
+            )
+
+        languages: dict[str, int] = {}
+        for name, byte_count in data.items():
+            if isinstance(name, str) and isinstance(byte_count, int) and byte_count >= 0:
+                languages[name] = byte_count
+        return languages
+
+    async def get_file_text(
+        self,
+        owner: str,
+        repo: str,
+        path: str,
+        *,
+        max_bytes: int,
+    ) -> str | None:
+        """Fetch a text file from the default branch (`GET /repos/{owner}/{repo}/contents/{path}`).
+
+        Returns `None` when the file does not exist (`404`), the path is a directory,
+        symlink or submodule, the file is larger than `max_bytes`, or GitHub omits the
+        content (files over 1 MB).
+        """
+        if max_bytes <= 0:
+            raise ValueError("max_bytes must be > 0.")
+        clean_owner = self._validate_segment(owner, "owner")
+        clean_repo = self._validate_segment(repo, "repo")
+        clean_path = self._validate_file_path(path)
+        api_path = (
+            f"/repos/{quote(clean_owner, safe='')}/{quote(clean_repo, safe='')}"
+            f"/contents/{quote(clean_path, safe='/')}"
+        )
+
+        response = await self._request("GET", api_path)
+        if response.status_code == 404:
+            return None
+        self._raise_for_status(response)
+
+        data = self._decode_json(response)
+        if isinstance(data, list):
+            # The path is a directory.
+            return None
+        if not isinstance(data, dict):
+            raise InvalidResponseError(
+                "Expected a JSON object for GitHub file contents response.",
+                provider=self.provider_name,
+                status_code=response.status_code,
+            )
+        if data.get("type") != "file":
+            return None
+
+        size = data.get("size")
+        if isinstance(size, int) and size > max_bytes:
+            return None
+
+        content = data.get("content")
+        encoding = (data.get("encoding") or "").lower()
+        if not isinstance(content, str) or encoding != "base64" or not content:
+            # GitHub returns encoding "none" and empty content for files over 1 MB.
+            return None
+
+        text = self._decode_base64_text(content, response.status_code)
+        if len(text.encode("utf-8")) > max_bytes:
+            return None
+        return text
+
     async def _get_json(
         self,
         path_or_url: str,
@@ -461,7 +536,10 @@ class GitHubClient(BaseAsyncAPIClient):
             remaining = response.headers.get("X-RateLimit-Remaining")
             if remaining == "0" or "Retry-After" in response.headers:
                 return True
-            if "rate limit" in message.lower():
+            lowered = message.lower()
+            # Covers primary and secondary ("You have exceeded a secondary rate limit")
+            # limits, plus the older "abuse detection mechanism" wording for the latter.
+            if "rate limit" in lowered or "abuse detection" in lowered:
                 return True
         return False
 
@@ -504,17 +582,21 @@ class GitHubClient(BaseAsyncAPIClient):
         return cleaned
 
     @staticmethod
+    def _validate_file_path(path: str) -> str:
+        cleaned = path.strip() if path else ""
+        parts = cleaned.split("/")
+        if not cleaned or cleaned.startswith("/") or any(p in ("", ".", "..") for p in parts):
+            raise ValueError(f"Invalid GitHub file path: {path!r}")
+        return cleaned
+
+    @staticmethod
     def _parse_repository(data: dict[str, Any]) -> GitHubRepository:
         owner_data = data.get("owner") or {}
         full_name = str(data.get("full_name", ""))
         owner_login = owner_data.get("login") or (
             full_name.split("/", 1)[0] if "/" in full_name else ""
         )
-        topics = [
-            str(topic)
-            for topic in (data.get("topics") or [])
-            if isinstance(topic, str)
-        ]
+        topics = [str(topic) for topic in (data.get("topics") or []) if isinstance(topic, str)]
         return GitHubRepository(
             id=int(data["id"]),
             name=str(data["name"]),

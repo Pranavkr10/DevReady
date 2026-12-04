@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.exceptions import ConfigurationError
@@ -22,6 +23,15 @@ class Settings(BaseSettings):
     JOB_SYNC_INTERVAL_MINUTES: int = 0
     JOB_SYNC_INITIAL_DELAY_SECONDS: int = 30
     JOB_SYNC_MAX_PAGES: int = 3
+
+    # GitHub profile fetching and caching.
+    PROFILE_CACHE_TTL_MINUTES: int = Field(default=15, ge=0)
+    GITHUB_MAX_REPOS: int = Field(default=20, ge=1, le=100)
+    GITHUB_FETCH_CONCURRENCY: int = Field(default=5, ge=1, le=20)
+    GITHUB_REPO_LIST_MAX_PAGES: int = Field(default=1, ge=1)
+    GITHUB_README_MAX_CHARS: int = Field(default=4000, ge=1)
+    GITHUB_MANIFEST_MAX_BYTES: int = Field(default=65536, ge=1)
+    GITHUB_FETCH_TIMEOUT_SECONDS: float = Field(default=45.0, gt=0)
 
     MATCH_WEIGHT_OVERLAP: float = 0.65
     MATCH_WEIGHT_RECENCY: float = 0.20
