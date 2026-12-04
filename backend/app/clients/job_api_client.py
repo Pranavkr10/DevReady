@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Protocol, runtime_checkable
 from urllib.parse import parse_qs, urlparse
 
@@ -139,7 +139,9 @@ class ArbeitnowJobClient(BaseAsyncAPIClient):
             response = await self._request("GET", self._base_url, params={"page": page})
             self._raise_for_status(response)
             payload = self._decode_json(response)
-            unfiltered = self._parse_page(payload, requested_page=page, status_code=response.status_code)
+            unfiltered = self._parse_page(
+                payload, requested_page=page, status_code=response.status_code
+            )
             self._set_cached_page(page, unfiltered)
 
         if keyword is None and location is None and remote is None:
@@ -263,7 +265,9 @@ class ArbeitnowJobClient(BaseAsyncAPIClient):
             if isinstance(raw_next, str) and raw_next.strip():
                 next_url = raw_next.strip()
 
-        next_page = self._extract_page_number(next_url, fallback=requested_page + 1) if next_url else None
+        next_page = (
+            self._extract_page_number(next_url, fallback=requested_page + 1) if next_url else None
+        )
 
         meta = payload.get("meta")
         per_page: int | None = None
@@ -298,9 +302,7 @@ class ArbeitnowJobClient(BaseAsyncAPIClient):
 
         tags = [str(tag) for tag in (item.get("tags") or []) if isinstance(tag, str)]
         job_types = [
-            str(job_type)
-            for job_type in (item.get("job_types") or [])
-            if isinstance(job_type, str)
+            str(job_type) for job_type in (item.get("job_types") or []) if isinstance(job_type, str)
         ]
 
         return RawJobPosting(
@@ -326,11 +328,11 @@ class ArbeitnowJobClient(BaseAsyncAPIClient):
         if value is None:
             return None
         if isinstance(value, (int, float)) and not isinstance(value, bool):
-            return datetime.fromtimestamp(value, tz=timezone.utc).isoformat()
+            return datetime.fromtimestamp(value, tz=UTC).isoformat()
         if isinstance(value, str) and value.strip():
             raw = value.strip()
             if raw.isdigit():
-                return datetime.fromtimestamp(int(raw), tz=timezone.utc).isoformat()
+                return datetime.fromtimestamp(int(raw), tz=UTC).isoformat()
             return raw
         return None
 

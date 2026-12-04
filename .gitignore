@@ -25,3 +25,13 @@ coverage/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local archives
+/backend.zip
+/backend.7z
+
+# SQLite databases
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
