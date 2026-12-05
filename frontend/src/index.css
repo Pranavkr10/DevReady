@@ -1,0 +1,145 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * DevReady visual contract (dark only), from the approved mockups.
+ *
+ * Surface ladder: sunken → canvas → surface → surface-2 → surface-3, split by
+ * 1px hairlines. Depth comes from borders and one step of lightness, never
+ * shadows or glows. One accent (green) for affordances, focus and data;
+ * signal is its text tone. warn marks gaps and missing evidence; danger is
+ * for errors only.
+ */
+@layer base {
+  :root {
+    --sunken: 143 33% 5%;
+    --canvas: 143 24% 7%;
+    --surface: 143 16% 10%;
+    --surface-2: 140 15% 12%;
+    --surface-3: 140 11% 15%;
+    --track: 140 9% 20%;
+    --hairline: 144 11% 26%;
+    --hairline-strong: 140 8% 36%;
+    --fg: 126 16% 88%;
+    --muted-fg: 134 14% 76%;
+    --subtle-fg: 138 7% 55%;
+    --accent-hue: 160 100% 45%;
+    --signal: 152 100% 71%;
+    --accent-ink: 158 100% 19%;
+    --accent-soft: 156 77% 19%;
+    --accent-soft-fg: 152 100% 71%;
+    --positive: 152 100% 71%;
+    --warn: 36 100% 68%;
+    --warn-fg: 32 100% 87%;
+    --danger: 6 100% 84%;
+
+    /* shadcn-compatible aliases used by ui/ primitives */
+    --background: var(--canvas);
+    --foreground: var(--fg);
+    --card: var(--surface);
+    --card-foreground: var(--fg);
+    --elevated: var(--surface-2);
+    --border: var(--hairline);
+    --input: var(--hairline);
+    --ring: var(--accent-hue);
+    --primary: var(--accent-hue);
+    --primary-foreground: var(--accent-ink);
+    --secondary: var(--surface-2);
+    --secondary-foreground: var(--fg);
+    --muted: var(--surface-2);
+    --muted-foreground: var(--muted-fg);
+    --accent: var(--accent-soft);
+    --accent-foreground: var(--accent-soft-fg);
+    --success: var(--positive);
+    --warning: var(--warn);
+    --destructive: var(--danger);
+    --radius: 0.375rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    font-family: "Instrument Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    color-scheme: dark;
+  }
+
+  code,
+  kbd,
+  .font-mono {
+    font-family: "Source Code Pro Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-feature-settings: "zero";
+  }
+
+  .font-display {
+    font-family: "Red Hat Text Variable", ui-sans-serif, system-ui, sans-serif;
+  }
+
+  body {
+    @apply min-h-screen min-w-[320px] bg-background text-[14px] text-foreground;
+  }
+
+  ::selection {
+    background: hsl(var(--accent-hue) / 0.3);
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--accent-hue));
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .surface {
+    @apply rounded-lg border border-hairline bg-surface;
+  }
+
+  /* Recessed strip: rails, gutters, summary bars, inner lists. */
+  .sunken {
+    @apply bg-sunken;
+  }
+
+  /* Technical label: metrics, statuses, timestamps, evidence. */
+  .label-mono {
+    @apply font-mono text-[11px] uppercase tracking-[0.04em] text-muted-foreground;
+  }
+}
+
+@layer utilities {
+  /* Ambient only: CSS keyframes are reserved for non-interactive pulses. */
+  .animate-pulse-ring {
+    animation: pulse-ring 1.6s ease-out infinite;
+  }
+  @keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 hsl(var(--accent-hue) / 0.45); }
+    100% { box-shadow: 0 0 0 8px hsl(var(--accent-hue) / 0); }
+  }
+
+  .animate-shimmer {
+    background: linear-gradient(90deg, hsl(var(--fg)) 40%, hsl(var(--accent-hue)) 50%, hsl(var(--fg)) 60%);
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shimmer 2.4s linear infinite;
+  }
+  @keyframes shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: -50% 0; }
+  }
+}
