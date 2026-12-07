@@ -144,8 +144,10 @@ async def test_ingestion_deduplication_and_repeated_runs(
     )
     res1 = await ingestor1.sync_jobs(max_pages=2, now=t1)
 
-    assert res1.inserted_count == 1
-    assert res1.updated_count == 0
+    assert res1.inserted == 1
+    assert res1.refreshed == 0
+    # The same external_id twice on one page is written once.
+    assert (res1.raw_items_fetched, res1.unique_jobs, res1.duplicates_skipped) == (2, 1, 1)
     assert res1.partial_failure is False
 
     # Second run updates existing row without overwriting first_seen_at
@@ -186,8 +188,9 @@ async def test_ingestion_deduplication_and_repeated_runs(
     )
     res2 = await ingestor2.sync_jobs(max_pages=2, now=t2)
 
-    assert res2.inserted_count == 0
-    assert res2.updated_count == 1
+    assert res2.inserted == 0
+    assert res2.refreshed == 1
+    assert res2.content_changed == 1
 
     rows = list((await async_session.execute(select(JobPosting))).scalars())
     assert len(rows) == 1
@@ -239,7 +242,7 @@ async def test_reposted_jobs_are_merged_by_content_hash(
     res1 = await JobIngestor(
         job_client=_single_page(original), session=async_session, taxonomy=taxonomy
     ).sync_jobs(max_pages=1, now=t1)
-    assert (res1.inserted_count, res1.duplicate_count) == (1, 0)
+    assert (res1.inserted, res1.reposts_merged) == (1, 0)
 
     # Same listing re-posted under a new id (cosmetic whitespace/case change),
     # plus a second copy of it in the same batch.
@@ -250,8 +253,8 @@ async def test_reposted_jobs_are_merged_by_content_hash(
         job_client=_single_page(repost, repost_copy), session=async_session, taxonomy=taxonomy
     ).sync_jobs(max_pages=1, now=t2)
 
-    assert res2.inserted_count == 0
-    assert res2.duplicate_count == 2
+    assert res2.inserted == 0
+    assert res2.reposts_merged == 2
 
     rows = list((await async_session.execute(select(JobPosting))).scalars())
     assert len(rows) == 1
@@ -276,8 +279,8 @@ async def test_empty_descriptions_are_not_merged_by_content_hash(
         taxonomy=taxonomy,
     ).sync_jobs(max_pages=1, now=datetime(2026, 11, 1, tzinfo=UTC))
 
-    assert res.inserted_count == 2
-    assert res.duplicate_count == 0
+    assert res.inserted == 2
+    assert res.reposts_merged == 0
 
 
 @pytest.mark.asyncio
@@ -285,7 +288,7 @@ async def test_partial_and_total_api_failures_handled_safely(
     async_session: AsyncSession,
     taxonomy: SkillTaxonomy,
 ) -> None:
-    # Total failure on page 1 raises ExternalAPIError and leaves DB untouched
+    # Total failure on page 1 is reported in the result and leaves the DB untouched
     failing_client = FakeJobClient(
         {1: ExternalAPIError("Upstream down", provider="Arbeitnow", status_code=503)}
     )
@@ -294,8 +297,10 @@ async def test_partial_and_total_api_failures_handled_safely(
         session=async_session,
         taxonomy=taxonomy,
     )
-    with pytest.raises(ExternalAPIError):
-        await ingestor_fail.sync_jobs(max_pages=2, now=datetime(2026, 12, 1, tzinfo=UTC))
+    failed = await ingestor_fail.sync_jobs(max_pages=2, now=datetime(2026, 12, 1, tzinfo=UTC))
+    assert failed.outcome == "partial_failure"
+    assert failed.pages_fetched == 0
+    assert [(e.page, e.type) for e in failed.errors] == [(1, "ExternalAPIError")]
 
     assert list((await async_session.execute(select(JobPosting))).scalars()) == []
 
@@ -321,7 +326,7 @@ async def test_partial_and_total_api_failures_handled_safely(
                 per_page=300,
                 source="arbeitnow",
             ),
-            2: ExternalAPIError("Rate limit", provider="Arbeitnow", status_code=429),
+            2: ExternalAPIError("Bad gateway", provider="Arbeitnow", status_code=502),
         }
     )
     ingestor_partial = JobIngestor(
@@ -332,9 +337,10 @@ async def test_partial_and_total_api_failures_handled_safely(
     res = await ingestor_partial.sync_jobs(max_pages=2, now=datetime(2026, 12, 1, tzinfo=UTC))
 
     assert res.pages_fetched == 1
-    assert res.inserted_count == 1
+    assert res.inserted == 1
     assert res.partial_failure is True
-    assert len(res.errors) == 1
+    assert res.truncated is True
+    assert [(e.page, e.type) for e in res.errors] == [(2, "ExternalAPIError")]
     assert len(list((await async_session.execute(select(JobPosting))).scalars())) == 1
 
 
@@ -466,7 +472,8 @@ async def test_fastapi_endpoints_sync_list_and_match_without_external_calls_on_m
             )
             assert sync_resp.status_code == 200
             sync_data = sync_resp.json()
-            assert sync_data["inserted_count"] == 2
+            assert sync_data["inserted"] == 2
+            assert sync_data["outcome"] == "feed_end_reached"
             assert len(fake_jobs.calls) == 1
 
             # List jobs from DB

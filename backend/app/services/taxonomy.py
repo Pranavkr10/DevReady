@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from collections.abc import Mapping
@@ -17,6 +18,23 @@ _WHITESPACE_RE = re.compile(r"\s+")
 
 class TaxonomyValidationError(DevReadyError, ValueError):
     """Raised when a skill taxonomy file or payload fails schema/consistency validation."""
+
+
+TAXONOMY_VERSION_LENGTH = 16
+
+
+def content_version(data: bytes) -> str:
+    """First 16 hex characters of the SHA-256 of ``data`` (fits job_postings.taxonomy_version)."""
+    return hashlib.sha256(data).hexdigest()[:TAXONOMY_VERSION_LENGTH]
+
+
+def _entries_version(entries: tuple[SkillEntry, ...]) -> str:
+    canonical = json.dumps(
+        [[e.canonical, list(e.aliases), e.category] for e in entries],
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+    return content_version(canonical.encode("utf-8"))
 
 
 def normalize_term(term: str) -> str:
@@ -36,8 +54,9 @@ class SkillEntry:
 class SkillTaxonomy:
     """Validated, immutable lookup index of canonical technical skills and aliases."""
 
-    def __init__(self, entries: list[SkillEntry]) -> None:
+    def __init__(self, entries: list[SkillEntry], *, version: str | None = None) -> None:
         self._entries: tuple[SkillEntry, ...] = tuple(entries)
+        self._version = version or _entries_version(self._entries)
         self._canonical_by_normalized: dict[str, str] = {}
         self._alias_to_canonical: dict[str, str] = {}
         self._entries_by_canonical: dict[str, SkillEntry] = {}
@@ -95,10 +114,19 @@ class SkillTaxonomy:
                 f"Invalid JSON in taxonomy file {file_path}: {exc}"
             ) from exc
 
-        return cls.from_dict(payload)
+        return cls.from_dict(payload, version=content_version(raw_text.encode("utf-8")))
+
+    @property
+    def version(self) -> str:
+        """16-hex-character fingerprint of the taxonomy content.
+
+        Loaded from a file: the SHA-256 of the file's bytes. Built from entries
+        in code: the SHA-256 of a canonical JSON rendering of the entries.
+        """
+        return self._version
 
     @classmethod
-    def from_dict(cls, payload: Any) -> SkillTaxonomy:
+    def from_dict(cls, payload: Any, *, version: str | None = None) -> SkillTaxonomy:
         """Validate and construct a SkillTaxonomy from a parsed JSON object."""
         if not isinstance(payload, dict) or "skills" not in payload:
             raise TaxonomyValidationError(
@@ -113,14 +141,12 @@ class SkillTaxonomy:
         for idx, item in enumerate(raw_skills):
             entries.append(cls._parse_entry(item, idx))
 
-        return cls(entries)
+        return cls(entries, version=version)
 
     @staticmethod
     def _parse_entry(item: Any, index: int) -> SkillEntry:
         if not isinstance(item, dict):
-            raise TaxonomyValidationError(
-                f"Skill entry at index {index} must be a JSON object."
-            )
+            raise TaxonomyValidationError(f"Skill entry at index {index} must be a JSON object.")
 
         required_fields = ("canonical", "aliases", "category")
         missing = [field for field in required_fields if field not in item]

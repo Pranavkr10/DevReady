@@ -1,0 +1,7 @@
+# Offline evaluation and benchmarking only; never installed in the production image.
+# Install with: pip install -r requirements-eval.txt
+-r requirements-dev.txt
+# scikit-learn (the TF-IDF baseline) is still a runtime dependency until step 5.4.5
+# removes TF-IDF from the application; it then moves into this file.
+# sentence-transformers, a CPU-only torch wheel and psutil are added in step 5.4.3a
+# (embedding benchmark), pinned at that point.

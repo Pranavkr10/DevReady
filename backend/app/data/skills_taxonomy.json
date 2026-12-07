@@ -6,7 +6,7 @@
     {"canonical": "Java", "aliases": ["jdk", "jvm", "java se", "java ee"], "category": "programming_languages"},
     {"canonical": "C++", "aliases": ["cpp", "cplusplus"], "category": "programming_languages"},
     {"canonical": "C#", "aliases": ["csharp", "c-sharp"], "category": "programming_languages"},
-    {"canonical": "C", "aliases": ["c language", "ansi c"], "category": "programming_languages"},
+    {"canonical": "C", "aliases": ["c language", "ansi c", "embedded c"], "category": "programming_languages"},
     {"canonical": "Go", "aliases": ["golang"], "category": "programming_languages"},
     {"canonical": "Rust", "aliases": ["rust-lang"], "category": "programming_languages"},
     {"canonical": "Ruby", "aliases": ["ruby lang"], "category": "programming_languages"},

@@ -37,15 +37,29 @@ class NormalizedJobRecord:
     salary_min: float | None
     salary_max: float | None
     published_at: datetime | None
+    # Provenance stamped on the row (migration 0005). The defaults mark a record
+    # built outside normalize_raw_job as unversioned (stale).
+    provider_remote: bool | None = None
+    normalization_version: int = 0
+    taxonomy_version: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class UpsertCounts:
-    """Counts of inserted and updated rows from a batch upsert."""
+    """How a batch upsert classified its records.
+
+    - ``inserted``: new rows.
+    - ``refreshed``: existing rows matched by (source, external_id) and rewritten.
+    - ``content_changed``: the subset of ``refreshed`` whose content hash changed.
+    - ``reposts_merged``: records folded into an existing row with the same
+      content hash (a re-post under a new id), plus content-hash repeats within
+      the batch.
+    """
 
     inserted: int
-    updated: int
-    duplicates_merged: int = 0
+    refreshed: int
+    content_changed: int = 0
+    reposts_merged: int = 0
 
 
 _WHITESPACE_RE = re.compile(r"\s+")
@@ -73,6 +87,28 @@ def _is_hash_dedupable(record: NormalizedJobRecord) -> bool:
     return bool(record.description_clean.strip())
 
 
+# Country names as they appear in provider locations ("München, Bayern,
+# Deutschland", "Zürich, Schweiz"). A location filter for any name in a group
+# matches all of them. City-only locations ("Berlin") are not mapped to a
+# country yet.
+COUNTRY_SYNONYMS: tuple[frozenset[str], ...] = (
+    frozenset({"germany", "deutschland"}),
+    frozenset({"switzerland", "schweiz", "suisse", "svizzera"}),
+    frozenset({"netherlands", "nederland", "holland"}),
+    frozenset({"austria", "österreich", "oesterreich"}),
+)
+
+
+def location_terms(location: str) -> list[str]:
+    """The search terms for a location filter: the input plus its country synonyms."""
+    cleaned = location.strip()
+    key = cleaned.casefold()
+    for group in COUNTRY_SYNONYMS:
+        if key in group:
+            return [cleaned, *sorted(term for term in group if term != key)]
+    return [cleaned]
+
+
 class JobRepository:
     """Encapsulates SQLAlchemy persistence for JobPosting records."""
 
@@ -97,7 +133,7 @@ class JobRepository:
         Postings are never deleted here; staleness is handled by expiration.
         """
         if not records:
-            return UpsertCounts(inserted=0, updated=0)
+            return UpsertCounts(inserted=0, refreshed=0)
 
         now_utc = _ensure_utc(now)
         expires_at = now_utc + timedelta(days=ttl_days)
@@ -149,21 +185,22 @@ class JobRepository:
                 existing_by_hash.setdefault(row.content_hash, row)
 
         inserted = 0
-        updated = 0
+        refreshed = 0
+        content_changed = 0
         touched_ids: set[uuid.UUID] = set()
 
         for record in deduped:
             existing = existing_by_key.get((record.source, record.external_id))
             if existing is not None:
+                if existing.content_hash != record.content_hash:
+                    content_changed += 1
                 _apply_record(existing, record, now_utc=now_utc, expires_at=expires_at)
                 touched_ids.add(existing.id)
-                updated += 1
+                refreshed += 1
                 continue
 
             duplicate = (
-                existing_by_hash.get(record.content_hash)
-                if _is_hash_dedupable(record)
-                else None
+                existing_by_hash.get(record.content_hash) if _is_hash_dedupable(record) else None
             )
             if duplicate is not None:
                 if duplicate.id not in touched_ids:
@@ -192,6 +229,10 @@ class JobRepository:
                     salary_min=record.salary_min,
                     salary_max=record.salary_max,
                     published_at=record.published_at,
+                    provider_remote=record.provider_remote,
+                    normalization_version=record.normalization_version,
+                    taxonomy_version=record.taxonomy_version,
+                    normalized_at=now_utc,
                     first_seen_at=now_utc,
                     last_seen_at=now_utc,
                     expires_at=expires_at,
@@ -201,7 +242,12 @@ class JobRepository:
             inserted += 1
 
         await self._session.flush()
-        return UpsertCounts(inserted=inserted, updated=updated, duplicates_merged=merged)
+        return UpsertCounts(
+            inserted=inserted,
+            refreshed=refreshed,
+            content_changed=content_changed,
+            reposts_merged=merged,
+        )
 
     async def mark_expired_postings(self, *, now: datetime) -> int:
         """Mark postings past expires_at as expired without deleting them."""
@@ -234,8 +280,9 @@ class JobRepository:
         if remote is not None:
             filters.append(JobPosting.is_remote.is_(remote))
         if location and location.strip():
-            loc_pattern = f"%{location.strip()}%"
-            filters.append(JobPosting.location.ilike(loc_pattern))
+            filters.append(
+                or_(*(JobPosting.location.ilike(f"%{term}%") for term in location_terms(location)))
+            )
         if keyword and keyword.strip():
             kw_pattern = f"%{keyword.strip()}%"
             filters.append(
@@ -302,6 +349,10 @@ def _apply_record(
     row.salary_min = record.salary_min
     row.salary_max = record.salary_max
     row.published_at = record.published_at
+    row.provider_remote = record.provider_remote
+    row.normalization_version = record.normalization_version
+    row.taxonomy_version = record.taxonomy_version
+    row.normalized_at = now_utc
     row.last_seen_at = now_utc
     row.expires_at = expires_at
     row.is_expired = False

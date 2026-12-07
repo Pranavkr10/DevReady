@@ -10,28 +10,39 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.deps import get_skill_taxonomy
 from app.api.v1 import api_v1_router
-from app.clients.job_api_client import ArbeitnowJobClient
+from app.core.app_logging import configure_logging
 from app.core.config import settings
 from app.core.database import get_session_factory
-from app.services.job_ingestor import JobIngestor, JobSyncResult
+from app.core.exceptions import ConfigurationError
+from app.services.job_ingestor import JobSyncResult
 from app.services.job_scheduler import PeriodicJobSync
+from app.services.job_sync import run_job_sync
 
 
 async def run_scheduled_job_sync() -> JobSyncResult:
-    """One ingestion run with its own DB session and HTTP client."""
-    session_factory = get_session_factory()
-    async with session_factory() as session, ArbeitnowJobClient() as job_client:
-        ingestor = JobIngestor(
-            job_client=job_client,
-            session=session,
-            taxonomy=get_skill_taxonomy(),
-            ttl_days=settings.JOB_EXPIRATION_DAYS,
+    """One locked ingestion run with its own DB session and HTTP client."""
+    return await run_job_sync(
+        cfg=settings,
+        session_factory=get_session_factory(),
+        taxonomy=get_skill_taxonomy(),
+        max_pages=settings.JOB_SYNC_MAX_PAGES,
+        trigger="scheduler",
+    )
+
+
+def check_scheduler_config() -> None:
+    """The in-process scheduler must stay off on production web instances."""
+    if settings.APP_ENV.strip().lower() == "production" and settings.JOB_SYNC_INTERVAL_MINUTES > 0:
+        raise ConfigurationError(
+            "JOB_SYNC_INTERVAL_MINUTES must be 0 when APP_ENV=production; "
+            "schedule 'python -m app.cli sync' on a cron instance instead."
         )
-        return await ingestor.sync_jobs(max_pages=settings.JOB_SYNC_MAX_PAGES)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    configure_logging()
+    check_scheduler_config()
     scheduler: PeriodicJobSync | None = None
     if settings.JOB_SYNC_INTERVAL_MINUTES > 0:
         scheduler = PeriodicJobSync(

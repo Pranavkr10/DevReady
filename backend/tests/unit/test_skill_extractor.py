@@ -110,7 +110,11 @@ def test_overlapping_aliases_prefer_longest_match() -> None:
             "skills": [
                 {"canonical": "GitHub", "aliases": [], "category": "version_control"},
                 {"canonical": "GitHub Actions", "aliases": [], "category": "devops"},
-                {"canonical": "ASP.NET Core", "aliases": ["asp.net"], "category": "backend_frameworks"},
+                {
+                    "canonical": "ASP.NET Core",
+                    "aliases": ["asp.net"],
+                    "category": "backend_frameworks",
+                },
                 {"canonical": ".NET", "aliases": ["dotnet"], "category": "backend_frameworks"},
             ]
         }
@@ -137,11 +141,7 @@ def test_unicode_and_punctuation_boundaries(
 
 def test_unicode_word_characters_prevent_partial_word_matches() -> None:
     taxonomy = SkillTaxonomy.from_dict(
-        {
-            "skills": [
-                {"canonical": "Python", "aliases": [], "category": "programming_languages"}
-            ]
-        }
+        {"skills": [{"canonical": "Python", "aliases": [], "category": "programming_languages"}]}
     )
 
     assert extract_skills("überpython should not match, über-Python should.", taxonomy) == {
@@ -180,3 +180,51 @@ def test_does_not_modify_input_and_is_deterministic(
 def test_non_string_input_raises_type_error(default_taxonomy: SkillTaxonomy) -> None:
     with pytest.raises(TypeError):
         extract_skills(None, default_taxonomy)  # type: ignore[arg-type]
+
+
+# --- ambiguous single-letter / short languages (Phase 4 data audit) ----------
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Launch and run our go-to-market",
+        "Own the Go-Live in Q3",
+        "build the playbook as you go: sales process",
+        "Can lead C-level discussions with the C-suite",
+        '<a class="c-link" href="https://x">',
+        "Plan C or Series C funding",
+        "Our R&D team",
+        "Als erfahrene:r Projektplaner:in",
+        "eine*r Berater*in",
+    ],
+)
+def test_ambiguous_terms_do_not_match_ordinary_text(
+    default_taxonomy: SkillTaxonomy, text: str
+) -> None:
+    assert not extract_skills(text, default_taxonomy) & {"Go", "C", "R"}
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Write Go services", {"Go"}),
+        ("Experience with Go", {"Go"}),
+        ("Golang microservices", {"Go"}),
+        ("Reading or writing C/C++ for firmware", {"C", "C++"}),
+        ("C, C++ or Rust", {"C", "C++", "Rust"}),
+        ("Embedded C on STM32", {"C"}),
+        ("ANSI C and the C language", {"C"}),
+        ("Python, R and SQL", {"Python", "R", "SQL"}),
+        ("Statistics in SAS or R", {"R"}),
+        ("R programming", {"R"}),
+    ],
+)
+def test_real_technical_mentions_of_ambiguous_terms(
+    default_taxonomy: SkillTaxonomy, text: str, expected: set[str]
+) -> None:
+    assert expected <= extract_skills(text, default_taxonomy)
+
+
+def test_cpp_and_csharp_do_not_imply_c(default_taxonomy: SkillTaxonomy) -> None:
+    assert "C" not in extract_skills("C++ and C# engineers", default_taxonomy)

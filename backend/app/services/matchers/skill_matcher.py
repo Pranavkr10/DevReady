@@ -57,9 +57,7 @@ def compute_skill_match(
     preferred_set = set(job.preferred_skills) - required_set
     job_skills = required_set | preferred_set
 
-    total_weight = (
-        len(required_set) * required_weight + len(preferred_set) * preferred_weight
-    )
+    total_weight = len(required_set) * required_weight + len(preferred_set) * preferred_weight
     if total_weight > 0:
         covered_weight = (
             len(required_set & dev_skills) * required_weight

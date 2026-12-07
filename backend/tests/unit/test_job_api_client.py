@@ -56,9 +56,7 @@ async def test_fetch_page_normalizes_response_and_pagination() -> None:
         },
     }
 
-    async with _make_mock_client(
-        lambda req: httpx.Response(200, json=payload)
-    ) as http:
+    async with _make_mock_client(lambda req: httpx.Response(200, json=payload)) as http:
         client = ArbeitnowJobClient(http_client=http)
         page = await client.fetch_page(page=1)
 
@@ -110,9 +108,7 @@ async def test_fetch_page_handles_last_page_and_missing_company() -> None:
         "meta": {},
     }
 
-    async with _make_mock_client(
-        lambda req: httpx.Response(200, json=payload)
-    ) as http:
+    async with _make_mock_client(lambda req: httpx.Response(200, json=payload)) as http:
         client = ArbeitnowJobClient(http_client=http)
         page = await client.fetch_page(page=3)
 
@@ -222,9 +218,7 @@ async def test_server_error_and_invalid_json_raise_domain_errors() -> None:
             await client.fetch_page(page=1)
     assert exc_info.value.status_code == 503
 
-    async with _make_mock_client(
-        lambda req: httpx.Response(200, content=b"not-json")
-    ) as http:
+    async with _make_mock_client(lambda req: httpx.Response(200, content=b"not-json")) as http:
         client = ArbeitnowJobClient(http_client=http)
         with pytest.raises(InvalidResponseError):
             await client.fetch_page(page=1)

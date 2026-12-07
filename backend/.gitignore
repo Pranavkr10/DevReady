@@ -13,6 +13,11 @@ __pycache__/
 .venv/
 venv/
 
+# Evaluation data: volunteer profiles, labels and frozen corpora (never committed)
+evaluation/data/
+# Arbeitnow feed probe reports (scripts/probe_arbeitnow_feed.py)
+.feed-probes/
+
 # IDE
 .vscode/
 .idea/

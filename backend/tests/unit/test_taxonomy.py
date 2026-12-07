@@ -144,3 +144,27 @@ def test_rejects_missing_or_malformed_json_file(tmp_path: Path) -> None:
     malformed_file.write_text("{not valid json", encoding="utf-8")
     with pytest.raises(TaxonomyValidationError, match="Invalid JSON"):
         SkillTaxonomy.from_json_file(malformed_file)
+
+
+# --- taxonomy version ----------------------------------------------------------
+
+
+def test_file_version_is_the_sha256_prefix_of_the_file_bytes() -> None:
+    import hashlib
+
+    from app.services.taxonomy import DEFAULT_TAXONOMY_PATH, SkillTaxonomy
+
+    expected = hashlib.sha256(DEFAULT_TAXONOMY_PATH.read_bytes()).hexdigest()[:16]
+    assert SkillTaxonomy.from_json_file(DEFAULT_TAXONOMY_PATH).version == expected
+
+
+def test_version_is_deterministic_and_tracks_content() -> None:
+    from app.services.taxonomy import SkillTaxonomy
+
+    payload = {"skills": [{"canonical": "Python", "aliases": ["py"], "category": "language"}]}
+    first = SkillTaxonomy.from_dict(payload).version
+    assert first == SkillTaxonomy.from_dict(payload).version
+    assert len(first) == 16
+
+    payload["skills"][0]["aliases"].append("python3")
+    assert SkillTaxonomy.from_dict(payload).version != first

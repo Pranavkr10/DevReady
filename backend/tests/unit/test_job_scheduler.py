@@ -13,11 +13,20 @@ from app.services.job_scheduler import PeriodicJobSync
 def _result() -> JobSyncResult:
     return JobSyncResult(
         source="fake",
+        outcome="feed_end_reached",
         pages_fetched=1,
-        fetched_count=2,
-        inserted_count=2,
-        updated_count=0,
-        expired_count=0,
+        raw_items_fetched=2,
+        unique_jobs=2,
+        duplicates_skipped=0,
+        inserted=2,
+        refreshed=0,
+        content_changed=0,
+        reposts_merged=0,
+        expired=0,
+        cap_reached=False,
+        rate_limited=False,
+        truncated=False,
+        partial_failure=False,
     )
 
 

@@ -75,7 +75,9 @@ class TfidfMatcher:
             return [0.0 for _ in jobs]
 
         non_empty_indices = {
-            idx for idx, job in enumerate(jobs) if job.description_clean and job.description_clean.strip()
+            idx
+            for idx, job in enumerate(jobs)
+            if job.description_clean and job.description_clean.strip()
         }
         if not non_empty_indices:
             return [0.0 for _ in jobs]

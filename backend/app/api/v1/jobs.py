@@ -15,7 +15,7 @@ from app.api.deps import (
 from app.clients.job_api_client import JobAPIClient
 from app.core.config import settings
 from app.core.database import get_db_session
-from app.core.exceptions import ExternalAPIError
+from app.core.exceptions import ConfigurationError
 from app.models.job import JobPosting
 from app.repositories.job_repository import JobRepository
 from app.schemas.jobs import (
@@ -23,8 +23,11 @@ from app.schemas.jobs import (
     JobPostingResponse,
     JobSyncRequest,
     JobSyncResponse,
+    SyncErrorResponse,
 )
-from app.services.job_ingestor import JobIngestor
+from app.services.job_ingestor import JobIngestor, JobSyncResult, SyncError
+from app.services.job_sync import locked_sync
+from app.services.sync_lock import SyncAlreadyRunning
 from app.services.taxonomy import SkillTaxonomy
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
@@ -88,6 +91,14 @@ async def list_jobs(
     "/sync",
     response_model=JobSyncResponse,
     dependencies=[Depends(verify_sync_api_key)],
+    responses={
+        409: {"description": "Another job sync is running (job_sync_in_progress)."},
+        502: {
+            "description": (
+                "The first page could not be fetched: no jobs were written (expiry still ran)."
+            )
+        },
+    },
 )
 async def sync_jobs(
     session: Annotated[AsyncSession, Depends(get_db_session)],
@@ -95,36 +106,87 @@ async def sync_jobs(
     taxonomy: Annotated[SkillTaxonomy, Depends(get_skill_taxonomy)],
     payload: JobSyncRequest | None = None,
 ) -> JobSyncResponse:
-    """Manually trigger asynchronous job ingestion from Arbeitnow."""
+    """Run a short manual sync of the Arbeitnow feed (no filtering at ingestion).
+
+    Limited to ``JOB_SYNC_MANUAL_MAX_PAGES`` pages because it runs inside the
+    request; full syncs use ``python -m app.cli sync``. Takes the same lock as
+    the CLI: 409 while another sync runs. If the first page cannot be fetched
+    (429 included), the response is 502 as before. Failures after the first
+    page are reported in the body (``partial_failure``, ``rate_limited``,
+    ``errors``) with 200, because the pages already written are kept.
+    """
     req = payload or JobSyncRequest()
+    manual_limit = settings.JOB_SYNC_MANUAL_MAX_PAGES
+    max_pages = req.max_pages if req.max_pages is not None else manual_limit
+    if max_pages > manual_limit:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=(
+                f"max_pages must be <= {manual_limit} for the HTTP endpoint; "
+                "run 'python -m app.cli sync' for a full sync."
+            ),
+        )
+
     ingestor = JobIngestor(
         job_client=job_client,
         session=session,
         taxonomy=taxonomy,
         ttl_days=settings.JOB_EXPIRATION_DAYS,
+        page_delay_seconds=settings.JOB_SYNC_PAGE_DELAY_SECONDS,
     )
     try:
-        result = await ingestor.sync_jobs(
-            max_pages=req.max_pages,
-            start_page=req.start_page,
-            keyword=req.keyword,
-            location=req.location,
-            remote=req.remote,
+        result = await locked_sync(
+            cfg=settings,
+            trigger="http",
+            taxonomy_version=taxonomy.version,
+            run=lambda: ingestor.sync_jobs(max_pages=max_pages, start_page=req.start_page),
         )
-    except ExternalAPIError as exc:
+    except SyncAlreadyRunning as exc:
         raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"External job sync failed: {exc}",
+            status_code=status.HTTP_409_CONFLICT,
+            detail="job_sync_in_progress",
+        ) from exc
+    except ConfigurationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
         ) from exc
 
+    first_page_error = _first_page_fetch_error(result)
+    if first_page_error is not None:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"External job sync failed: {first_page_error.message}",
+        )
+    return to_sync_response(result)
+
+
+def _first_page_fetch_error(result: JobSyncResult) -> SyncError | None:
+    """The fetch error that stopped the run before any page arrived, if any."""
+    if result.pages_fetched > 0:
+        return None
+    return next((e for e in result.errors if e.page is not None), None)
+
+
+def to_sync_response(result: JobSyncResult) -> JobSyncResponse:
+    """Serialize a JobSyncResult for the API (also used by the CLI)."""
     return JobSyncResponse(
         source=result.source,
+        outcome=result.outcome,
         pages_fetched=result.pages_fetched,
-        fetched_count=result.fetched_count,
-        inserted_count=result.inserted_count,
-        updated_count=result.updated_count,
-        expired_count=result.expired_count,
-        duplicate_count=result.duplicate_count,
+        raw_items_fetched=result.raw_items_fetched,
+        unique_jobs=result.unique_jobs,
+        duplicates_skipped=result.duplicates_skipped,
+        inserted=result.inserted,
+        refreshed=result.refreshed,
+        content_changed=result.content_changed,
+        reposts_merged=result.reposts_merged,
+        expired=result.expired,
+        cap_reached=result.cap_reached,
+        rate_limited=result.rate_limited,
+        truncated=result.truncated,
         partial_failure=result.partial_failure,
-        errors=list(result.errors),
+        errors=[
+            SyncErrorResponse(page=e.page, type=e.type, message=e.message) for e in result.errors
+        ],
     )

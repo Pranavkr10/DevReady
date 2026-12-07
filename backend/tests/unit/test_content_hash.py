@@ -17,7 +17,9 @@ def _h(**overrides: str | None) -> str:
 
 
 def test_hash_ignores_case_and_whitespace() -> None:
-    assert _h() == _h(company=" acme ", title="backend   dev", description_clean="python and\nFastAPI")
+    assert _h() == _h(
+        company=" acme ", title="backend   dev", description_clean="python and\nFastAPI"
+    )
 
 
 def test_hash_changes_with_content() -> None:

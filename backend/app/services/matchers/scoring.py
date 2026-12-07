@@ -82,7 +82,5 @@ class ExplainableMatchEngine:
                 )
             )
 
-        results.sort(
-            key=lambda r: (-r.match_score, -r.overlap_score, r.job.title.lower())
-        )
+        results.sort(key=lambda r: (-r.match_score, -r.overlap_score, r.job.title.lower()))
         return results

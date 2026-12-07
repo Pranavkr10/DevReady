@@ -8,6 +8,7 @@ import logging
 from collections.abc import Awaitable, Callable
 
 from app.services.job_ingestor import JobSyncResult
+from app.services.sync_lock import SyncAlreadyRunning
 
 logger = logging.getLogger(__name__)
 
@@ -21,9 +22,9 @@ class PeriodicJobSync:
     never stops future syncs. Runs never overlap: the next interval starts
     after the previous run finishes.
 
-    Intended for a single-process deployment. With several workers or
-    instances, each would run its own loop; use an external scheduler (for
-    example a Render Cron Job calling ``POST /api/v1/jobs/sync``) instead.
+    Development only; off by default and refused in production. Each run
+    takes the job sync lock, so it never overlaps a CLI or endpoint sync. The
+    scheduled path is ``python -m app.cli sync`` on a cron instance.
     """
 
     def __init__(
@@ -69,6 +70,9 @@ class PeriodicJobSync:
             result = await self._run_sync()
         except asyncio.CancelledError:
             raise
+        except SyncAlreadyRunning:
+            logger.info("Scheduled job sync skipped: another sync holds the lock")
+            return None
         except Exception:
             self.runs_failed += 1
             logger.exception("Scheduled job sync failed")
@@ -76,16 +80,15 @@ class PeriodicJobSync:
 
         self.runs_completed += 1
         logger.info(
-            "Scheduled job sync finished: source=%s pages=%d fetched=%d inserted=%d "
-            "updated=%d duplicates=%d expired=%d partial_failure=%s",
+            "Scheduled job sync finished: source=%s outcome=%s, %d pages / %d unique jobs "
+            "fetched; inserted=%d refreshed=%d expired=%d",
             result.source,
+            result.outcome,
             result.pages_fetched,
-            result.fetched_count,
-            result.inserted_count,
-            result.updated_count,
-            result.duplicate_count,
-            result.expired_count,
-            result.partial_failure,
+            result.unique_jobs,
+            result.inserted,
+            result.refreshed,
+            result.expired,
         )
         return result
 

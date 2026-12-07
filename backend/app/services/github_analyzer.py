@@ -520,12 +520,12 @@ def _extract_open_issues(
             continue
 
         raw_number = item.get("number")
-        number = raw_number if isinstance(raw_number, int) and not isinstance(raw_number, bool) else None
+        number = (
+            raw_number if isinstance(raw_number, int) and not isinstance(raw_number, bool) else None
+        )
         raw_labels = item.get("labels") or ()
         labels = tuple(
-            str(label["name"])
-            if isinstance(label, Mapping) and "name" in label
-            else str(label)
+            str(label["name"]) if isinstance(label, Mapping) and "name" in label else str(label)
             for label in raw_labels
             if (isinstance(label, Mapping) and label.get("name")) or isinstance(label, str)
         )
@@ -537,8 +537,12 @@ def _extract_open_issues(
                 state=state,
                 html_url=str(item["html_url"]) if item.get("html_url") else None,
                 labels=labels,
-                created_at=item.get("created_at") if isinstance(item.get("created_at"), str) else None,
-                updated_at=item.get("updated_at") if isinstance(item.get("updated_at"), str) else None,
+                created_at=item.get("created_at")
+                if isinstance(item.get("created_at"), str)
+                else None,
+                updated_at=item.get("updated_at")
+                if isinstance(item.get("updated_at"), str)
+                else None,
             )
         )
 

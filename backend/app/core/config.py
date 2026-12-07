@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pydantic import Field
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.exceptions import ConfigurationError
@@ -15,14 +15,40 @@ class Settings(BaseSettings):
     APP_ENV: str = "development"
     DEBUG: bool = True
 
-    DATABASE_URL: str = "sqlite+aiosqlite:///./devready.db"
+    # Runtime connection (Neon: the pooled "-pooler" URL). Stored as SecretStr so
+    # printing or logging the settings never reveals credentials.
+    DATABASE_URL: SecretStr = SecretStr("sqlite+aiosqlite:///./devready.db")
+    # Alembic only (Neon: the direct URL). Falls back to DATABASE_URL when unset.
+    DATABASE_MIGRATION_URL: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("DATABASE_MIGRATION_URL", "DATABASE_URL_UNPOOLED"),
+    )
+    DATABASE_POOL_SIZE: int = Field(default=5, ge=1, le=50)
+    DATABASE_MAX_OVERFLOW: int = Field(default=5, ge=0, le=50)
+    DATABASE_POOL_RECYCLE_SECONDS: int = Field(default=300, ge=1)
+    DATABASE_CONNECT_TIMEOUT_SECONDS: float = Field(default=10.0, gt=0)
+    DATABASE_ECHO: bool = False
+
     JOB_SYNC_API_KEY: str | None = None
     JOB_EXPIRATION_DAYS: int = 30
-    # In-process scheduled ingestion. 0 disables it (use POST /api/v1/jobs/sync
-    # from an external scheduler instead, e.g. a Render Cron Job).
-    JOB_SYNC_INTERVAL_MINUTES: int = 0
+    # In-process scheduled ingestion. 0 disables it; keep it off on web
+    # instances. Full syncs run through the CLI on a cron instance
+    # (`python -m app.cli sync`). With APP_ENV=production any other value fails
+    # startup.
+    JOB_SYNC_INTERVAL_MINUTES: int = Field(default=0, ge=0)
     JOB_SYNC_INITIAL_DELAY_SECONDS: int = 30
-    JOB_SYNC_MAX_PAGES: int = 3
+    # PROVISIONAL, pending the owner's review of docs/arbeitnow-feed.md (days
+    # 1-3 observed). These are tuning values, not contracts: override them by
+    # environment, and never assert them in tests.
+    # Safety cap for a full (CLI/cron) sync. Observed: 28, 29 and 28 pages.
+    JOB_SYNC_MAX_PAGES: int = Field(default=35, ge=1, le=200)
+    # Spacing between page requests. 15 s is the only spacing observed to
+    # finish a full run without an HTTP 429.
+    JOB_SYNC_PAGE_DELAY_SECONDS: float = Field(default=15.0, ge=0)
+    # Upper limit for the manual POST /api/v1/jobs/sync, which runs inside an
+    # HTTP request. Larger requests are rejected with 422. At the 15 s spacing,
+    # 3 pages take at least ~31 s of fetching before any database writes.
+    JOB_SYNC_MANUAL_MAX_PAGES: int = Field(default=3, ge=1, le=200)
 
     # GitHub profile fetching and caching.
     PROFILE_CACHE_TTL_MINUTES: int = Field(default=15, ge=0)
@@ -32,6 +58,9 @@ class Settings(BaseSettings):
     GITHUB_README_MAX_CHARS: int = Field(default=4000, ge=1)
     GITHUB_MANIFEST_MAX_BYTES: int = Field(default=65536, ge=1)
     GITHUB_FETCH_TIMEOUT_SECONDS: float = Field(default=45.0, gt=0)
+
+    # Analysis persistence.
+    ANALYSIS_STORED_MATCHES: int = Field(default=50, ge=1, le=200)
 
     MATCH_WEIGHT_OVERLAP: float = 0.65
     MATCH_WEIGHT_RECENCY: float = 0.20
@@ -44,6 +73,11 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    def migration_database_url(self) -> str:
+        """URL for Alembic: DATABASE_MIGRATION_URL / DATABASE_URL_UNPOOLED, else DATABASE_URL."""
+        url = self.DATABASE_MIGRATION_URL or self.DATABASE_URL
+        return url.get_secret_value()
 
     def require_github_token(self) -> str:
         """Return configured GITHUB_TOKEN or raise a clear ConfigurationError."""

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class JobPostingResponse(BaseModel):
@@ -45,30 +45,56 @@ class JobListResponse(BaseModel):
 
 
 class JobSyncRequest(BaseModel):
-    """Optional parameters for a protected job sync trigger."""
+    """Optional parameters for a protected job sync trigger.
 
-    max_pages: int = Field(default=3, ge=1, le=20)
+    A sync always ingests the complete feed. Filtering happens on reads
+    (GET /api/v1/jobs?keyword=&location=&remote=). Unknown fields, including the
+    removed keyword/location/remote, are rejected with 422 instead of being
+    silently ignored.
+
+    ``max_pages`` defaults to, and may not exceed, ``JOB_SYNC_MANUAL_MAX_PAGES``
+    (provisional). Full syncs run through ``python -m app.cli sync``.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    max_pages: int | None = Field(default=None, ge=1)
     start_page: int = Field(default=1, ge=1)
-    keyword: str | None = None
-    location: str | None = None
-    remote: bool | None = None
+
+
+class SyncErrorResponse(BaseModel):
+    """One failure recorded during a sync run."""
+
+    page: int | None = Field(description="Page being fetched or written; null for expiry.")
+    type: str = Field(description="Exception class name.")
+    message: str
 
 
 class JobSyncResponse(BaseModel):
-    """Result summary of a job synchronization run."""
+    """Result of a job sync run: "N pages / M unique jobs fetched".
+
+    The feed changes while it is read, so no run is a complete mirror, even
+    with outcome ``feed_end_reached``.
+    """
 
     source: str
+    outcome: Literal["feed_end_reached", "cap_reached", "rate_limited", "partial_failure"]
     pages_fetched: int
-    fetched_count: int
-    inserted_count: int
-    updated_count: int
-    expired_count: int
-    duplicate_count: int = Field(
-        default=0,
-        description="Postings merged into an existing row by content hash (re-posts).",
+    raw_items_fetched: int = Field(description="Every item returned, repeats included.")
+    unique_jobs: int = Field(description="Distinct (source, external_id) keys in this run.")
+    duplicates_skipped: int = Field(description="Repeats of a key already seen in this run.")
+    inserted: int
+    refreshed: int = Field(description="Existing rows matched by (source, external_id).")
+    content_changed: int = Field(description="Refreshed rows whose content hash changed.")
+    reposts_merged: int = Field(
+        description="Jobs merged into an existing row with the same content hash (re-posts)."
     )
+    expired: int
+    cap_reached: bool
+    rate_limited: bool
+    truncated: bool = Field(description="The run stopped before the feed end.")
     partial_failure: bool
-    errors: list[str]
+    errors: list[SyncErrorResponse]
 
 
 class RepoInputPayload(BaseModel):
@@ -129,8 +155,12 @@ class MatchedJobResponse(BaseModel):
     source: str
     source_url: str | None
     match_score: float
-    overlap_score: float = Field(description="Weighted coverage of the job's skills (required x1.0, preferred x0.5).")
-    jaccard: float = Field(description="Jaccard similarity of skill sets, shown for transparency only.")
+    overlap_score: float = Field(
+        description="Weighted coverage of the job's skills (required x1.0, preferred x0.5)."
+    )
+    jaccard: float = Field(
+        description="Jaccard similarity of skill sets, shown for transparency only."
+    )
     recency_bonus: float
     tfidf_similarity: float
     matched_skills: list[str]
