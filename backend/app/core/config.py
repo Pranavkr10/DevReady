@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.exceptions import ConfigurationError
+
+_BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
@@ -18,10 +22,12 @@ class Settings(BaseSettings):
     # Runtime connection (Neon: the pooled "-pooler" URL). Stored as SecretStr so
     # printing or logging the settings never reveals credentials.
     DATABASE_URL: SecretStr = SecretStr("sqlite+aiosqlite:///./devready.db")
-    # Alembic only (Neon: the direct URL). Falls back to DATABASE_URL when unset.
+    # Direct (unpooled) URL (Neon: the direct URL). Read from DATABASE_URL_UNPOOLED,
+    # else DATABASE_MIGRATION_URL; the first alias present wins. Falls back to
+    # DATABASE_URL when neither is set (see migration_database_url).
     DATABASE_MIGRATION_URL: SecretStr | None = Field(
         default=None,
-        validation_alias=AliasChoices("DATABASE_MIGRATION_URL", "DATABASE_URL_UNPOOLED"),
+        validation_alias=AliasChoices("DATABASE_URL_UNPOOLED", "DATABASE_MIGRATION_URL"),
     )
     DATABASE_POOL_SIZE: int = Field(default=5, ge=1, le=50)
     DATABASE_MAX_OVERFLOW: int = Field(default=5, ge=0, le=50)
@@ -49,6 +55,29 @@ class Settings(BaseSettings):
     # HTTP request. Larger requests are rejected with 422. At the 15 s spacing,
     # 3 pages take at least ~31 s of fetching before any database writes.
     JOB_SYNC_MANUAL_MAX_PAGES: int = Field(default=3, ge=1, le=200)
+    # While a sync holds the advisory lock, the lock connection checks this often
+    # that the lock is still held; a lost lock stops the sync at its next page.
+    JOB_SYNC_LOCK_HEARTBEAT_SECONDS: float = Field(default=30.0, ge=1)
+
+    # Text embeddings (Phase 5.4.3b). Tuning values, not contracts: override by
+    # environment and never assert them in tests. The model directory holds the
+    # pinned files listed in app/services/embeddings/model_manifest.json; it is
+    # never downloaded at runtime (scripts/fetch_embedding_model.py fills it).
+    EMBEDDING_MODEL_DIR: str = str(_BACKEND_DIR / "models" / "all-MiniLM-L6-v2" / "1110a243fdf4")
+    EMBEDDING_BATCH_SIZE: int = Field(default=16, ge=1, le=256)
+    # Set per host (<= its vCPUs); 2 until the host is chosen.
+    EMBEDDING_INTRA_OP_THREADS: int = Field(default=2, ge=1, le=64)
+    EMBEDDING_MAX_CONCURRENCY: int = Field(default=1, ge=1, le=8)
+    # Queue timeout: waiting for the inference semaphore (nothing has started).
+    EMBEDDING_QUEUE_TIMEOUT_SECONDS: float = Field(default=10.0, gt=0)
+    # Inference timeout: a running call is stopped through RunOptions.terminate.
+    # 0 turns it off (the CLI passes 0).
+    EMBEDDING_INFERENCE_TIMEOUT_SECONDS: float = Field(default=10.0, ge=0)
+    EMBEDDING_WARMUP: bool = False
+    # embed-jobs: jobs per database transaction, and the most jobs one run embeds
+    # (the rest carries over to the next run).
+    EMBEDDING_JOB_BATCH_SIZE: int = Field(default=64, ge=1, le=1000)
+    EMBEDDING_MAX_JOBS_PER_RUN: int = Field(default=2000, ge=1)
 
     # GitHub profile fetching and caching.
     PROFILE_CACHE_TTL_MINUTES: int = Field(default=15, ge=0)
@@ -75,7 +104,7 @@ class Settings(BaseSettings):
     )
 
     def migration_database_url(self) -> str:
-        """URL for Alembic: DATABASE_MIGRATION_URL / DATABASE_URL_UNPOOLED, else DATABASE_URL."""
+        """Direct URL: DATABASE_URL_UNPOOLED, else DATABASE_MIGRATION_URL, else DATABASE_URL."""
         url = self.DATABASE_MIGRATION_URL or self.DATABASE_URL
         return url.get_secret_value()
 

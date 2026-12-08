@@ -6,7 +6,7 @@ import ssl
 
 import certifi
 import pytest
-from pydantic import SecretStr
+from pydantic import AliasChoices, SecretStr
 
 from app.core.config import Settings
 from app.core.db_url import (
@@ -130,6 +130,33 @@ def test_unknown_query_parameters_are_named() -> None:
     assert "application_name" in str(info.value) and "options" in str(info.value)
 
 
+def _settings_env_names() -> set[str]:
+    """Every environment variable name Settings reads: field names and their aliases."""
+    names: set[str] = set()
+    for field_name, field in Settings.model_fields.items():
+        names.add(field_name)
+        alias = field.validation_alias
+        if isinstance(alias, str):
+            names.add(alias)
+        elif isinstance(alias, AliasChoices):
+            names.update(choice for choice in alias.choices if isinstance(choice, str))
+    return names
+
+
+@pytest.fixture
+def isolated_settings_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Remove every variable Settings reads from the process environment.
+
+    ``_env_file=None`` only skips ``.env``; Pydantic Settings still reads the
+    process environment, which differs between machines (for example after the
+    Neon-branch test steps in docs/database.md set DATABASE_URL_UNPOOLED).
+    """
+    for name in _settings_env_names():
+        monkeypatch.delenv(name, raising=False)
+        monkeypatch.delenv(name.lower(), raising=False)
+
+
+@pytest.mark.usefixtures("isolated_settings_env")
 def test_settings_hide_database_urls() -> None:
     settings = Settings(
         _env_file=None,
@@ -142,6 +169,7 @@ def test_settings_hide_database_urls() -> None:
     assert settings.migration_database_url() == NEON_DIRECT
 
 
+@pytest.mark.usefixtures("isolated_settings_env")
 def test_migration_url_aliases_and_fallback() -> None:
     by_neon_name = Settings(_env_file=None, DATABASE_URL_UNPOOLED=NEON_DIRECT)
     by_neutral_name = Settings(_env_file=None, DATABASE_MIGRATION_URL=NEON_DIRECT)
@@ -151,6 +179,45 @@ def test_migration_url_aliases_and_fallback() -> None:
     assert neither.migration_database_url() == NEON_POOLED
 
 
+def test_migration_url_aliases_are_read_from_the_environment(
+    isolated_settings_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", NEON_POOLED)
+    assert Settings(_env_file=None).migration_database_url() == NEON_POOLED
+    monkeypatch.setenv("DATABASE_URL_UNPOOLED", NEON_DIRECT)
+    assert Settings(_env_file=None).migration_database_url() == NEON_DIRECT
+    monkeypatch.delenv("DATABASE_URL_UNPOOLED")
+    monkeypatch.setenv("DATABASE_MIGRATION_URL", NEON_DIRECT)
+    assert Settings(_env_file=None).migration_database_url() == NEON_DIRECT
+
+
+OTHER_DIRECT = NEON_DIRECT.replace("ep-example", "ep-other")
+
+
+def test_migration_url_precedence_unpooled_then_migration_then_url(
+    isolated_settings_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Passed directly: DATABASE_URL_UNPOOLED wins over DATABASE_MIGRATION_URL.
+    both = Settings(
+        _env_file=None,
+        DATABASE_URL=NEON_POOLED,
+        DATABASE_MIGRATION_URL=OTHER_DIRECT,
+        DATABASE_URL_UNPOOLED=NEON_DIRECT,
+    )
+    assert both.migration_database_url() == NEON_DIRECT
+
+    # From the environment: the same order.
+    monkeypatch.setenv("DATABASE_URL", NEON_POOLED)
+    monkeypatch.setenv("DATABASE_MIGRATION_URL", OTHER_DIRECT)
+    monkeypatch.setenv("DATABASE_URL_UNPOOLED", NEON_DIRECT)
+    assert Settings(_env_file=None).migration_database_url() == NEON_DIRECT
+    monkeypatch.delenv("DATABASE_URL_UNPOOLED")
+    assert Settings(_env_file=None).migration_database_url() == OTHER_DIRECT
+    monkeypatch.delenv("DATABASE_MIGRATION_URL")
+    assert Settings(_env_file=None).migration_database_url() == NEON_POOLED
+
+
+@pytest.mark.usefixtures("isolated_settings_env")
 def test_default_database_settings() -> None:
     s = Settings(_env_file=None)
     assert s.DATABASE_URL.get_secret_value() == "sqlite+aiosqlite:///./devready.db"

@@ -2,7 +2,7 @@
 
 URL resolution (first match wins):
 1. ``config.attributes["database_url"]`` (set programmatically, e.g. by tests);
-2. ``DATABASE_MIGRATION_URL`` / ``DATABASE_URL_UNPOOLED`` from settings;
+2. ``DATABASE_URL_UNPOOLED``, else ``DATABASE_MIGRATION_URL``, from settings;
 3. ``DATABASE_URL``.
 
 The URL is normalized by ``app.core.db_url`` (asyncpg driver, verified TLS,
