@@ -1,0 +1,43 @@
+warning: in the working copy of 'backend/app/core/config.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/app/core/database.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/app/data/skills_taxonomy.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/app/models/__init__.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/app/services/github_analyzer.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/app/services/matchers/scoring.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/app/services/matchers/skill_matcher.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/app/services/matchers/tfidf.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/app/services/skill_extractor.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tests/unit/test_content_hash.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tests/unit/test_job_api_client.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tests/unit/test_skill_extractor.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tests/unit/test_taxonomy.py', LF will be replaced by CRLF the next time Git touches it
+ README.MD                                          |   1 [31m-[m
+ backend/.gitignore                                 |   5 [32m+[m
+ backend/app/api/v1/jobs.py                         |  98 [32m++++[m[31m-[m
+ backend/app/core/app_logging.py                    |  59 [32m++[m[31m-[m
+ backend/app/core/config.py                         |  46 [32m++[m[31m-[m
+ backend/app/core/database.py                       |  71 [32m+++[m[31m-[m
+ backend/app/data/skills_taxonomy.json              |   2 [32m+[m[31m-[m
+ backend/app/main.py                                |  33 [32m+[m[31m-[m
+ backend/app/models/__init__.py                     |  29 [32m+[m[31m-[m
+ backend/app/models/job.py                          |  30 [32m++[m
+ backend/app/repositories/job_repository.py         |  75 [32m+++[m[31m-[m
+ backend/app/schemas/jobs.py                        |  66 [32m+++[m[31m-[m
+ backend/app/services/github_analyzer.py            |  16 [32m+[m[31m-[m
+ backend/app/services/job_ingestor.py               | 421 [32m+++++++++++++++++[m[31m----[m
+ backend/app/services/job_scheduler.py              |  25 [32m+[m[31m-[m
+ backend/app/services/matchers/scoring.py           |   4 [32m+[m[31m-[m
+ backend/app/services/matchers/skill_matcher.py     |   4 [32m+[m[31m-[m
+ backend/app/services/matchers/tfidf.py             |   4 [32m+[m[31m-[m
+ backend/app/services/skill_extractor.py            |  64 [32m+++[m[31m-[m
+ backend/app/services/taxonomy.py                   |  40 [32m+[m[31m-[m
+ backend/pyproject.toml                             |   7 [32m+[m
+ backend/requirements-dev.txt                       |   2 [32m+[m
+ .../integration/test_job_ingestion_and_api.py      |  39 [32m+[m[31m-[m
+ backend/tests/unit/test_content_hash.py            |   4 [32m+[m[31m-[m
+ backend/tests/unit/test_job_api_client.py          |  12 [32m+[m[31m-[m
+ backend/tests/unit/test_job_scheduler.py           |  17 [32m+[m[31m-[m
+ backend/tests/unit/test_skill_extractor.py         |  60 [32m++[m[31m-[m
+ backend/tests/unit/test_taxonomy.py                |  24 [32m++[m
+ mermaid-diagram.svg                                | 340 [31m-----------------[m
+ 29 files changed, 1033 insertions(+), 565 deletions(-)

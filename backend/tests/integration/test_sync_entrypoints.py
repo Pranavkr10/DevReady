@@ -47,6 +47,7 @@ RESPONSE_FIELDS = {
     "rate_limited",
     "truncated",
     "partial_failure",
+    "lock_lost",
     "errors",
 }
 
@@ -418,3 +419,80 @@ def test_in_process_scheduler_is_refused_in_production(monkeypatch) -> None:
 
     monkeypatch.setattr(settings, "JOB_SYNC_INTERVAL_MINUTES", 0)
     check_scheduler_config()  # off is fine
+
+
+# --- lost sync lock (P1) ------------------------------------------------------------------------
+
+
+def _losing_lock(lose_after_entry: bool):
+    from app.services.sync_lock import LockHandle
+
+    handle = LockHandle()
+
+    @asynccontextmanager
+    async def lock(_cfg: Settings) -> AsyncIterator[LockHandle]:
+        if lose_after_entry:
+            handle.mark_lost("heartbeat_failed")
+        yield handle
+
+    return lock, handle
+
+
+async def test_cli_reports_a_lost_lock_and_exits_1(session_factory, taxonomy, caplog) -> None:
+    from tests.integration.test_sync_contract import LosingFeed
+
+    lock, handle = _losing_lock(lose_after_entry=False)
+    feed = LosingFeed(feed_of(3), handle, lose_at_page=2)
+    with caplog.at_level(logging.INFO, logger="app.sync.summary"):
+        code = await cli.sync_command(
+            _args(),
+            _cfg(),
+            session_factory=session_factory,
+            taxonomy=taxonomy,
+            client_factory=_client_factory(feed),
+            lock=lock,
+            sleep=RecordingSleeper(),
+        )
+    assert code == cli.EXIT_INCOMPLETE == 1
+    summary = _summaries(caplog)[-1]
+    assert summary["lock_lost"] is True
+    assert summary["final_outcome"] == "partial_failure"
+
+
+async def test_endpoint_reports_a_lost_lock_in_the_body(http, monkeypatch) -> None:
+    from app.services import sync_lock
+    from tests.integration.test_sync_contract import LosingFeed
+
+    lock, handle = _losing_lock(lose_after_entry=False)
+    monkeypatch.setattr(sync_lock, "in_process_lock", lambda: lock(None))
+    losing = LosingFeed(feed_of(4), handle, lose_at_page=2)
+
+    async def override_job_client() -> AsyncIterator[FakeFeed]:
+        yield losing
+
+    monkeypatch.setitem(app.dependency_overrides, get_job_client, override_job_client)
+    resp = await http.post("/api/v1/jobs/sync", headers=SYNC_HEADERS)
+
+    assert resp.status_code == 200
+    body = resp.json()
+    assert (body["lock_lost"], body["partial_failure"], body["truncated"]) == (True, True, True)
+    assert body["errors"][0]["type"] == "LockLost"
+
+
+async def test_a_lock_lost_before_page_one_is_not_a_502(http, monkeypatch) -> None:
+    from app.services import sync_lock
+
+    lock, _ = _losing_lock(lose_after_entry=True)
+    monkeypatch.setattr(sync_lock, "in_process_lock", lambda: lock(None))
+    resp = await http.post("/api/v1/jobs/sync", headers=SYNC_HEADERS)
+
+    assert resp.status_code == 200  # not an upstream failure
+    body = resp.json()
+    assert body["pages_fetched"] == 0 and body["lock_lost"] is True
+    assert [e["type"] for e in body["errors"]] == ["LockLost"]
+
+
+async def test_a_healthy_endpoint_run_reports_lock_lost_false(http) -> None:
+    resp = await http.post("/api/v1/jobs/sync", headers=SYNC_HEADERS)
+    assert resp.status_code == 200
+    assert resp.json()["lock_lost"] is False

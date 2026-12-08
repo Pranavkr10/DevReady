@@ -16,6 +16,7 @@ Consent records are kept outside this directory and outside the repository.
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import os
 import re
@@ -34,7 +35,9 @@ DEFAULT_DATA_DIR = Path(__file__).resolve().parent / "data"
 CORPUS_FILE = "corpus.json"
 PROFILES_DIR = "profiles"
 LABELS_FILE = "labels.csv"
-CORPUS_FORMAT_VERSION = 1
+CORPUS_FORMAT_VERSION = 2
+"""2: adds ``source``, ``external_id`` and ``fingerprint``. Version 1 was never
+exported, so it is not read."""
 
 PROFILE_ID_PATTERN = re.compile(r"^P\d{2}$")
 SPLITS: tuple[str, ...] = ("dev", "test")
@@ -72,10 +75,16 @@ class CorpusJob:
     preferred_skills: tuple[str, ...]
     content_hash: str
     published_at: str | None = None
+    source: str = ""
+    """Provider name, e.g. ``arbeitnow``. With ``external_id`` it identifies the
+    job even if the database is rebuilt and row UUIDs (``job_id``) change."""
+    external_id: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "job_id": self.job_id,
+            "source": self.source,
+            "external_id": self.external_id,
             "title": self.title,
             "company": self.company,
             "location": self.location,
@@ -102,7 +111,25 @@ class CorpusJob:
             preferred_skills=tuple(data.get("preferred_skills") or ()),
             content_hash=str(data["content_hash"]),
             published_at=data.get("published_at"),
+            source=str(data.get("source") or ""),
+            external_id=str(data.get("external_id") or ""),
         )
+
+
+def corpus_fingerprint(jobs: Iterable[CorpusJob]) -> str:
+    """``sha256:<hex>`` of the jobs' content, independent of export time and order.
+
+    Canonical form: every job's ``to_dict()``, sorted by ``job_id``, as compact
+    JSON with sorted keys and UTF-8 text. Two exports of the same database state
+    have the same fingerprint; any change to a job's fields changes it.
+    """
+    canonical = json.dumps(
+        [job.to_dict() for job in sorted(jobs, key=lambda job: job.job_id)],
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return "sha256:" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,10 +145,15 @@ class Corpus:
     def job_ids(self) -> tuple[str, ...]:
         return tuple(job.job_id for job in self.jobs)
 
+    @property
+    def fingerprint(self) -> str:
+        return corpus_fingerprint(self.jobs)
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "format_version": CORPUS_FORMAT_VERSION,
             "corpus_id": self.corpus_id,
+            "fingerprint": self.fingerprint,
             "exported_at": self.exported_at.isoformat(),
             "metadata": dict(self.metadata),
             "jobs": [job.to_dict() for job in self.jobs],
@@ -143,6 +175,14 @@ class Corpus:
         ids = [job.job_id for job in jobs]
         if len(set(ids)) != len(ids):
             raise DatasetError(["corpus contains the same job_id twice"])
+        expected = corpus_fingerprint(jobs)
+        if data.get("fingerprint") != expected:
+            raise DatasetError(
+                [
+                    "corpus fingerprint does not match its jobs (was the file edited after "
+                    f"export?): stored {data.get('fingerprint')!r}, computed {expected!r}"
+                ]
+            )
         return cls(
             corpus_id=str(data["corpus_id"]),
             exported_at=exported_at.astimezone(UTC),
@@ -225,11 +265,14 @@ def write_corpus(corpus: Corpus, path: Path, *, overwrite: bool = False) -> None
         raise FileExistsError(f"{path} exists; refusing to overwrite it.")
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(
-        json.dumps(corpus.to_dict(), ensure_ascii=False, indent=1, sort_keys=False),
-        encoding="utf-8",
-    )
-    os.replace(tmp, path)
+    try:
+        tmp.write_text(
+            json.dumps(corpus.to_dict(), ensure_ascii=False, indent=1, sort_keys=False),
+            encoding="utf-8",
+        )
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 # /match request fields that would narrow or re-weight a ranking. Every system

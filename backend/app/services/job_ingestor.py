@@ -29,6 +29,8 @@ from app.services.taxonomy import SkillTaxonomy
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
+    from app.services.sync_lock import LockHandle
+
 logger = logging.getLogger(__name__)
 
 # Bump when normalize_raw_job changes what it writes, so stored rows can be
@@ -167,6 +169,8 @@ class JobSyncResult:
     """A page fetch, normalization, a page write or the expiry step failed, or
     an empty page still linked to a next one. A 429 alone does not count: it
     sets ``rate_limited`` and ``truncated`` instead."""
+    lock_lost: bool = False
+    """The sync lock was presumed lost (heartbeat) and the run stopped early."""
     errors: tuple[SyncError, ...] = field(default_factory=tuple)
 
 
@@ -405,6 +409,7 @@ class JobIngestor:
         max_pages: int,
         start_page: int = 1,
         now: datetime | None = None,
+        lock: LockHandle | None = None,
     ) -> JobSyncResult:
         """Fetch pages by following ``links.next`` and persist them page by page.
 
@@ -430,6 +435,11 @@ class JobIngestor:
         A 429 sets ``rate_limited`` and ``truncated`` but not
         ``partial_failure``; any other recorded error sets ``partial_failure``.
         A failure on the first page returns zero counts and the error.
+
+        ``lock`` is the sync lock's handle. If its heartbeat finds the lock lost,
+        the run stops at the next check point (before a page fetch, or before a
+        fetched page is normalized and written) with a ``LockLost`` error,
+        ``partial_failure``, ``truncated`` and ``lock_lost``. Expiry still runs.
         """
         if max_pages < 1:
             raise ValueError("max_pages must be >= 1.")
@@ -442,7 +452,22 @@ class JobIngestor:
         errors: list[SyncError] = []
         pages_fetched = raw_items = duplicates = 0
         inserted = refreshed = content_changed = reposts_merged = 0
-        feed_end = cap_reached = rate_limited = partial_failure = False
+        feed_end = cap_reached = rate_limited = partial_failure = lock_lost = False
+
+        def stop_if_lock_lost(at_page: int) -> bool:
+            nonlocal lock_lost, partial_failure
+            if lock is None or not lock.lost:
+                return False
+            lock_lost = partial_failure = True
+            errors.append(
+                SyncError(
+                    page=at_page,
+                    type="LockLost",
+                    message=f"The sync lock was lost ({lock.lost_reason}); the run stopped.",
+                )
+            )
+            return True
+
         page = start_page
 
         while True:
@@ -455,6 +480,8 @@ class JobIngestor:
                 break
             if pages_fetched > 0 and self._page_delay > 0:
                 await self._sleep(self._page_delay)
+            if stop_if_lock_lost(page):  # check point 1: before each page fetch
+                break
 
             try:
                 page_result = await self._job_client.fetch_page(page=page)
@@ -489,6 +516,8 @@ class JobIngestor:
                     )
                 break
 
+            if stop_if_lock_lost(page):  # check point 2: before the page is written
+                break
             try:
                 page_unique = self._dedupe_page(page_result.items, seen)
             except Exception as exc:
@@ -566,6 +595,7 @@ class JobIngestor:
             rate_limited=rate_limited,
             truncated=not feed_end or start_page > 1,
             partial_failure=partial_failure,
+            lock_lost=lock_lost,
             errors=tuple(errors),
         )
 

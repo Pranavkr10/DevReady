@@ -20,6 +20,7 @@ from app.services.sync_lock import (
     JOB_SYNC_LOCK_OBJECT,
     LOCK_APPLICATION_NAME,
     SyncAlreadyRunning,
+    advisory_lock,
     job_sync_lock,
     lock_connector,
 )
@@ -96,3 +97,46 @@ async def test_closing_the_holding_connection_releases_the_lock() -> None:
         except SyncAlreadyRunning:
             await asyncio.sleep(0.1)
     pytest.fail("lock was not released after the holding connection closed")
+
+
+# --- heartbeat (P1) ------------------------------------------------------------------------------
+
+
+async def test_heartbeat_ownership_check_is_true_while_held() -> None:
+    connect = lock_connector(_cfg())
+    assert connect is not None
+    async with advisory_lock(connect, heartbeat_seconds=0.2, heartbeat_timeout_seconds=5) as handle:
+        await asyncio.sleep(1.0)  # several real pg_locks checks
+        assert handle.lost is False
+
+
+async def test_a_killed_lock_session_is_detected_and_the_lock_is_free_again() -> None:
+    cfg = _cfg()
+    connect = lock_connector(cfg)
+    assert connect is not None
+    killer = await connect()
+    try:
+        async with advisory_lock(
+            connect, heartbeat_seconds=0.2, heartbeat_timeout_seconds=3
+        ) as handle:
+            killed = await killer.fetchval(
+                """
+                SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity
+                WHERE application_name = $1 AND pid <> pg_backend_pid()
+                """,
+                LOCK_APPLICATION_NAME,
+            )
+            assert killed == 1
+            for _ in range(60):
+                if handle.lost:
+                    break
+                await asyncio.sleep(0.1)
+            assert handle.lost, "the heartbeat did not notice the killed session"
+            assert handle.lost_reason in ("heartbeat_failed", "heartbeat_timeout")
+            # The server freed the lock with the session: another sync could now start,
+            # which is exactly why the first one must stop.
+            async with job_sync_lock(cfg) as second:
+                assert second.lost is False
+        # Leaving the first block (unlock on a dead connection) did not raise.
+    finally:
+        await killer.close()

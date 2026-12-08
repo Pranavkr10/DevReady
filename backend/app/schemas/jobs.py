@@ -94,6 +94,7 @@ class JobSyncResponse(BaseModel):
     rate_limited: bool
     truncated: bool = Field(description="The run stopped before the feed end.")
     partial_failure: bool
+    lock_lost: bool
     errors: list[SyncErrorResponse]
 
 

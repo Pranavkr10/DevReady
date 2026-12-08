@@ -560,3 +560,84 @@ async def test_rows_written_before_versioning_default_to_stale(db_session) -> No
     assert row.normalization_version == 0
     assert row.taxonomy_version is None
     assert row.normalized_at is None
+
+
+# --- lost sync lock (P1) ------------------------------------------------------------------------
+
+
+class LosingFeed(FakeFeed):
+    """Marks the lock handle lost when ``lose_at_page`` is requested."""
+
+    def __init__(self, pages, handle, *, lose_at_page: int) -> None:
+        super().__init__(pages)
+        self._handle = handle
+        self._lose_at_page = lose_at_page
+
+    async def fetch_page(self, page: int = 1, **filters: object) -> JobSearchPage:
+        if page == self._lose_at_page:
+            self._handle.mark_lost("heartbeat_failed")
+        return await super().fetch_page(page, **filters)
+
+
+def _ingestor(session, taxonomy, feed) -> JobIngestor:
+    return JobIngestor(
+        job_client=feed, session=session, taxonomy=taxonomy, sleep=RecordingSleeper()
+    )
+
+
+async def test_lock_lost_after_a_write_stops_before_the_next_fetch(db_session, taxonomy) -> None:
+    from app.services.sync_lock import LockHandle
+
+    await seed_expiring_row(db_session)
+    handle = LockHandle()
+    feed = FakeFeed(feed_of(4))
+    ingestor = _ingestor(db_session, taxonomy, feed)
+    original = ingestor._repo.upsert_batch
+
+    async def write_then_lose(*args, **kwargs):
+        counts = await original(*args, **kwargs)
+        handle.mark_lost("heartbeat_timeout")  # lost while page 1 was being written
+        return counts
+
+    ingestor._repo.upsert_batch = write_then_lose  # type: ignore[method-assign]
+    result = await ingestor.sync_jobs(max_pages=10, now=NOW, lock=handle)
+
+    assert feed.calls == [1]  # page 2 was never fetched
+    assert result.outcome == "partial_failure"
+    assert (result.lock_lost, result.partial_failure, result.truncated) == (True, True, True)
+    assert [(e.page, e.type) for e in result.errors] == [(2, "LockLost")]
+    assert "heartbeat_timeout" in result.errors[0].message
+    assert result.inserted == 2  # page 1 kept
+    assert result.expired == 1  # expiry still ran
+    assert_count_invariant(result)
+
+
+async def test_lock_lost_during_a_fetch_means_the_page_is_not_written(db_session, taxonomy) -> None:
+    from app.services.sync_lock import LockHandle
+
+    handle = LockHandle()
+    feed = LosingFeed(feed_of(4), handle, lose_at_page=2)
+    result = await _ingestor(db_session, taxonomy, feed).sync_jobs(
+        max_pages=10, now=NOW, lock=handle
+    )
+
+    assert feed.calls == [1, 2]
+    assert result.pages_fetched == 2
+    assert result.inserted == 2  # only page 1
+    assert result.raw_items_fetched == 2  # page 2 was not counted or written
+    assert [(e.page, e.type) for e in result.errors] == [(2, "LockLost")]
+    assert result.lock_lost is True
+    stored = await rows(db_session)
+    assert not {"p2-j0", "p2-j1"} & set(stored)
+    assert_count_invariant(result)
+
+
+async def test_a_healthy_lock_changes_nothing(db_session, taxonomy) -> None:
+    from app.services.sync_lock import LockHandle
+
+    feed = FakeFeed(feed_of(3))
+    result = await _ingestor(db_session, taxonomy, feed).sync_jobs(
+        max_pages=10, now=NOW, lock=LockHandle()
+    )
+    assert result.outcome == "feed_end_reached"
+    assert result.lock_lost is False and result.errors == ()

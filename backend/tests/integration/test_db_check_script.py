@@ -29,9 +29,9 @@ async def test_migrated_database_reports_head_and_no_drift(
 ) -> None:
     assert await db_check.run_check(migrated_db_url, label="test") == 0
     out = capsys.readouterr().out
-    assert "alembic revision: 0005_job_normalization_metadata" in out
+    assert "alembic revision: 0006_job_embeddings" in out
     assert "schema: at head, no drift" in out
-    assert "tables (12)" in out
+    assert "tables (13)" in out
 
 
 @pytest.mark.asyncio

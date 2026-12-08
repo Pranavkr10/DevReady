@@ -21,3 +21,5 @@ evaluation/data/
 # IDE
 .vscode/
 .idea/
+# Embedding model files (scripts/fetch_embedding_model.py); baked into the image
+/models/

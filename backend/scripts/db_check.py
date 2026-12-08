@@ -31,7 +31,7 @@ from app.core.config import settings  # noqa: E402
 from app.core.database import Base, create_db_engine  # noqa: E402
 from app.core.db_url import build_engine_config  # noqa: E402
 
-EXPECTED_HEAD = "0005_job_normalization_metadata"
+EXPECTED_HEAD = "0006_job_embeddings"
 
 
 def _schema_state(connection: Connection) -> dict[str, Any]:

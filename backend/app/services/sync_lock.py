@@ -9,12 +9,18 @@ held on one dedicated connection for the whole sync.
   host ("-pooler") is refused.
 - It never comes from the SQLAlchemy pool and does nothing but lock and unlock.
   Data writes still go through the pooled engine's sessions.
+- Heartbeat: while held, every ``heartbeat_seconds`` (default 30) the lock
+  connection checks in ``pg_locks`` that this session still holds this lock
+  (10 s timeout). An error, a timeout or "not held" marks the yielded
+  ``LockHandle`` as lost; the sync checks ``handle.lost`` before each page and
+  stops (P1, a correction to Phase 5.4.1). The heartbeat never overlaps another
+  operation on the connection: release waits for an in-flight check first.
 - Release: ``pg_advisory_unlock`` in ``finally`` (5 s timeout), then the
   connection is closed. Closing the session releases the lock on the server in
   every case, including a crash, a lost connection or a cancelled task.
 
 SQLite (local development and tests only): a process-local flag. It does not
-protect against a second process.
+protect against a second process, and its handle is never lost.
 """
 
 from __future__ import annotations
@@ -23,7 +29,7 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from app.core.config import Settings
 from app.core.db_url import build_engine_config
@@ -38,9 +44,39 @@ JOB_SYNC_LOCK_OBJECT = 1
 LOCK_APPLICATION_NAME = "devready-sync-lock"
 LOCK_COMMAND_TIMEOUT_SECONDS = 10.0
 RELEASE_TIMEOUT_SECONDS = 5.0
+HEARTBEAT_SECONDS = 30.0
 
 _TRY_LOCK_SQL = "SELECT pg_try_advisory_lock($1, $2)"
 _UNLOCK_SQL = "SELECT pg_advisory_unlock($1, $2)"
+# Two-int advisory locks appear in pg_locks as classid = key 1, objid = key 2,
+# objsubid = 2. True only while *this* session holds *this* lock.
+_HELD_SQL = (
+    "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' "
+    "AND pid = pg_backend_pid() AND classid = $1 AND objid = $2 "
+    "AND objsubid = 2 AND granted)"
+)
+
+LostReason = Literal["heartbeat_failed", "heartbeat_timeout", "not_held"]
+
+
+class LockHandle:
+    """Yielded while the lock is held. ``lost`` turns True (for good) if the lock
+    is presumed lost; the holder must then stop at its next check point."""
+
+    def __init__(self) -> None:
+        self._lost_reason: LostReason | None = None
+
+    @property
+    def lost(self) -> bool:
+        return self._lost_reason is not None
+
+    @property
+    def lost_reason(self) -> LostReason | None:
+        return self._lost_reason
+
+    def mark_lost(self, reason: LostReason) -> None:
+        if self._lost_reason is None:
+            self._lost_reason = reason
 
 
 class SyncAlreadyRunning(DevReadyError):
@@ -128,8 +164,8 @@ def lock_connector(cfg: Settings) -> ConnectFn | None:
 
 
 @asynccontextmanager
-async def job_sync_lock(cfg: Settings) -> AsyncIterator[None]:
-    """Hold the job sync lock for the duration of the block.
+async def job_sync_lock(cfg: Settings) -> AsyncIterator[LockHandle]:
+    """Hold the job sync lock for the duration of the block; yields its ``LockHandle``.
 
     Raises:
         SyncAlreadyRunning: another sync holds the lock.
@@ -137,11 +173,13 @@ async def job_sync_lock(cfg: Settings) -> AsyncIterator[None]:
     """
     connect = lock_connector(cfg)
     if connect is None:
-        async with in_process_lock():
-            yield
+        async with in_process_lock() as handle:
+            yield handle
     else:
-        async with advisory_lock(connect):
-            yield
+        async with advisory_lock(
+            connect, heartbeat_seconds=cfg.JOB_SYNC_LOCK_HEARTBEAT_SECONDS
+        ) as handle:
+            yield handle
 
 
 @asynccontextmanager
@@ -150,7 +188,9 @@ async def advisory_lock(
     *,
     namespace: int = JOB_SYNC_LOCK_NAMESPACE,
     obj: int = JOB_SYNC_LOCK_OBJECT,
-) -> AsyncIterator[None]:
+    heartbeat_seconds: float = HEARTBEAT_SECONDS,
+    heartbeat_timeout_seconds: float = LOCK_COMMAND_TIMEOUT_SECONDS,
+) -> AsyncIterator[LockHandle]:
     """Session-level advisory lock on a dedicated connection (see module docstring)."""
     conn = await connect()
     try:
@@ -162,24 +202,84 @@ async def advisory_lock(
         await _close(conn)
         raise SyncAlreadyRunning()
 
+    handle = LockHandle()
+    stop = asyncio.Event()
+    heartbeat = asyncio.create_task(
+        _heartbeat(
+            conn,
+            handle,
+            stop,
+            namespace=namespace,
+            obj=obj,
+            interval=heartbeat_seconds,
+            timeout=heartbeat_timeout_seconds,
+        ),
+        name="job-sync-lock-heartbeat",
+    )
     try:
-        yield
+        yield handle
     finally:
+        stop.set()
+        # Never overlap the heartbeat's query: wait for it before unlocking.
+        try:
+            await asyncio.shield(heartbeat)
+        except asyncio.CancelledError:
+            # Cancelled again while waiting: the connection may be mid-query, so it
+            # is not reused. Terminating it ends the session and frees the lock.
+            heartbeat.cancel()
+            conn.terminate()
+            raise
         await _release(conn, namespace=namespace, obj=obj)
+
+
+async def _heartbeat(
+    conn: LockConnection,
+    handle: LockHandle,
+    stop: asyncio.Event,
+    *,
+    namespace: int,
+    obj: int,
+    interval: float,
+    timeout: float,
+) -> None:
+    """Check every ``interval`` that this session still holds the lock, until ``stop``."""
+    while not stop.is_set():
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=interval)
+            return
+        except TimeoutError:
+            pass
+        reason: LostReason | None = None
+        try:
+            held = await asyncio.wait_for(conn.fetchval(_HELD_SQL, namespace, obj), timeout)
+            if not held:
+                reason = "not_held"
+        except TimeoutError:
+            reason = "heartbeat_timeout"
+        except Exception:
+            reason = "heartbeat_failed"
+        if reason is not None:
+            handle.mark_lost(reason)
+            logger.warning(
+                "Job sync lock presumed lost (%s); the sync stops at its next check point.",
+                reason,
+                extra={"event": "job_sync_lock_lost", "reason": reason},
+            )
+            return
 
 
 _in_process_held = False
 
 
 @asynccontextmanager
-async def in_process_lock() -> AsyncIterator[None]:
-    """Non-blocking process-local lock for SQLite (development and tests)."""
+async def in_process_lock() -> AsyncIterator[LockHandle]:
+    """Non-blocking process-local lock for SQLite (development and tests); never lost."""
     global _in_process_held
     if _in_process_held:
         raise SyncAlreadyRunning()
     _in_process_held = True
     try:
-        yield
+        yield LockHandle()
     finally:
         _in_process_held = False
 

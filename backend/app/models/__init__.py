@@ -11,6 +11,7 @@ from app.models.developer import (
     Repository,
     RepositorySnapshot,
 )
+from app.models.embedding import JobEmbedding
 from app.models.job import JobPosting
 from app.models.taxonomy import JobSkill, Skill, SkillAlias
 
@@ -19,6 +20,7 @@ __all__ = [
     "AnalysisRunSkill",
     "DeveloperProfile",
     "DeveloperSkill",
+    "JobEmbedding",
     "JobMatch",
     "JobPosting",
     "JobSkill",

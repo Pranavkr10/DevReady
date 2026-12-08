@@ -3,5 +3,18 @@
 -r requirements-dev.txt
 # scikit-learn (the TF-IDF baseline) is still a runtime dependency until step 5.4.5
 # removes TF-IDF from the application; it then moves into this file.
-# sentence-transformers, a CPU-only torch wheel and psutil are added in step 5.4.3a
-# (embedding benchmark), pinned at that point.
+
+# Step 5.4.3a: embedding benchmark (evaluation/benchmark_embedding.py).
+# onnxruntime and tokenizers become runtime dependencies in step 5.4.3b.
+onnxruntime==1.32.0
+tokenizers==0.23.3
+sentence-transformers==6.3.0
+# PyPI's Windows wheel is CPU-only. On Linux install the CPU build instead:
+#   pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0
+psutil==7.2.2
+
+# Model: sentence-transformers/all-MiniLM-L6-v2 (Apache-2.0), pinned revision
+#   1110a243fdf4706b3f48f1d95db1a4f5529b4d41
+# Files used: onnx/model.onnx (ONNX), model.safetensors (PyTorch), tokenizer.json,
+# sentence_bert_config.json, 1_Pooling/config.json, modules.json, config.json.

@@ -9,13 +9,18 @@ from pathlib import Path
 
 import pytest
 
-from app.services.matchers.base import ScoringWeights
+from app.services.matchers.base import MatchTarget, ScoringWeights
 from app.services.matchers.tfidf import TfidfMatcher
-from evaluation.baselines.tfidf import V1_WEIGHTS, TfidfBaselineRanker
+from evaluation.baselines.tfidf import (
+    TFIDF_VECTORIZER_SETTINGS,
+    V1_WEIGHTS,
+    TfidfBaselineRanker,
+)
 from evaluation.dataset import (
     Corpus,
     CorpusJob,
     DatasetError,
+    load_corpus,
     load_dataset,
     write_corpus,
 )
@@ -352,3 +357,110 @@ def test_tfidf_baseline_scores_against_the_whole_corpus(tmp_path: Path) -> None:
         mp.setattr(TfidfMatcher, "score_batch", spy)
         TfidfBaselineRanker().rank(dataset.profiles[0], dataset.corpus)
     assert fitted == [len(dataset.corpus.jobs)]
+
+
+# --- corpus format and fingerprint -------------------------------------------
+
+
+def test_fingerprint_ignores_job_order_and_export_time() -> None:
+    corpus = _corpus()
+    reordered = Corpus(
+        corpus_id="other-id",
+        exported_at=EXPORTED_AT.replace(year=2027),
+        jobs=tuple(reversed(corpus.jobs)),
+    )
+    assert reordered.fingerprint == corpus.fingerprint
+
+
+def test_loading_rejects_a_corpus_edited_after_export(tmp_path: Path) -> None:
+    path = tmp_path / "corpus.json"
+    write_corpus(_corpus(), path)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["jobs"][0]["required_skills"].append("go")
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(DatasetError, match="fingerprint does not match"):
+        load_corpus(path)
+
+
+def test_loading_rejects_format_version_1(tmp_path: Path) -> None:
+    path = tmp_path / "corpus.json"
+    write_corpus(_corpus(), path)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["format_version"] = 1
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(DatasetError, match="format_version must be 2"):
+        load_corpus(path)
+
+
+# --- TF-IDF settings ------------------------------------------------------------
+
+
+def test_runtime_vectorizer_matches_the_documented_baseline_settings() -> None:
+    """A change to the matcher, or to a scikit-learn default it relies on, fails here."""
+    corpus = _corpus()
+    matcher = TfidfMatcher()
+    targets = [
+        MatchTarget(
+            job_id=job.job_id,
+            title=job.title,
+            company=job.company,
+            url=job.url,
+            description_clean=job.description_clean,
+        )
+        for job in corpus.jobs
+    ]
+    matcher.score_batch("python fastapi", targets)
+    params = matcher._cached_corpus.vectorizer.get_params()
+    for key, expected in TFIDF_VECTORIZER_SETTINGS.items():
+        assert params[key] == expected, key
+
+
+def test_report_records_the_corpus_fingerprint_and_baseline_config(tmp_path: Path) -> None:
+    dataset = load_dataset(_write_data_dir(tmp_path, profiles={"P00": "dev"}))
+    report = evaluate_systems(dataset, [TfidfBaselineRanker()], split="dev")
+
+    assert report["corpus_fingerprint"] == dataset.corpus.fingerprint
+    config = report["systems"]["tfidf_v1"]["config"]
+    assert config["weights"] == {"overlap": 0.65, "recency": 0.20, "tfidf": 0.15}
+    assert config["vectorizer"]["ngram_range"] == [1, 1]
+    assert config["scikit_learn_version"]
+    json.dumps(report)  # JSON-ready
+
+
+# --- offline boundary -------------------------------------------------------------
+
+
+def test_the_application_never_imports_the_evaluation_package() -> None:
+    import ast
+
+    app_dir = Path(__file__).resolve().parents[2] / "app"
+    offenders = []
+    for path in app_dir.rglob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            names = []
+            if isinstance(node, ast.Import):
+                names = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                names = [node.module]
+            offenders += [
+                f"{path.name}: {n}"
+                for n in names
+                if n == "evaluation" or n.startswith("evaluation.")
+            ]
+    assert offenders == []
+
+
+def test_importing_the_app_loads_no_evaluation_module() -> None:
+    import subprocess
+    import sys
+
+    code = (
+        "import sys, app.main; "
+        "print(sorted(m for m in sys.modules if m == 'evaluation' or m.startswith('evaluation.')))"
+    )
+    backend = Path(__file__).resolve().parents[2]
+    out = subprocess.run(
+        [sys.executable, "-c", code], cwd=backend, capture_output=True, text=True, check=True
+    )
+    assert out.stdout.strip() == "[]"

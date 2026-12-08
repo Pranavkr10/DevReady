@@ -139,7 +139,9 @@ async def sync_jobs(
             cfg=settings,
             trigger="http",
             taxonomy_version=taxonomy.version,
-            run=lambda: ingestor.sync_jobs(max_pages=max_pages, start_page=req.start_page),
+            run=lambda handle: ingestor.sync_jobs(
+                max_pages=max_pages, start_page=req.start_page, lock=handle
+            ),
         )
     except SyncAlreadyRunning as exc:
         raise HTTPException(
@@ -162,10 +164,13 @@ async def sync_jobs(
 
 
 def _first_page_fetch_error(result: JobSyncResult) -> SyncError | None:
-    """The fetch error that stopped the run before any page arrived, if any."""
+    """The fetch error that stopped the run before any page arrived, if any.
+
+    A lost sync lock is not an upstream failure, so it never makes a 502.
+    """
     if result.pages_fetched > 0:
         return None
-    return next((e for e in result.errors if e.page is not None), None)
+    return next((e for e in result.errors if e.page is not None and e.type != "LockLost"), None)
 
 
 def to_sync_response(result: JobSyncResult) -> JobSyncResponse:
@@ -186,6 +191,7 @@ def to_sync_response(result: JobSyncResult) -> JobSyncResponse:
         rate_limited=result.rate_limited,
         truncated=result.truncated,
         partial_failure=result.partial_failure,
+        lock_lost=result.lock_lost,
         errors=[
             SyncErrorResponse(page=e.page, type=e.type, message=e.message) for e in result.errors
         ],

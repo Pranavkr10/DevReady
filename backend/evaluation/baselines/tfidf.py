@@ -4,12 +4,29 @@ Until step 5.4.5 this wraps the engine in ``app.services.matchers``. When 5.4.5
 removes TF-IDF from the application, the engine code moves into this package
 unchanged, so the baseline keeps producing the same rankings.
 
-Weights are the v1 defaults, fixed here rather than read from settings, so an
-environment variable cannot change the baseline. The reference time is the
-corpus's ``exported_at``, so recency does not drift between runs.
+Fixed settings (recorded in every evaluation report by ``baseline_config``):
+
+- Score: ``100 x (0.65 overlap + 0.20 recency + 0.15 tfidf)``. The weights
+  are fixed here rather than read from settings, so an environment variable
+  cannot change the baseline.
+- Reference time: the corpus's ``exported_at``, so recency does not drift.
+- TF-IDF documents: ``description_clean`` of every corpus job; the vectorizer
+  is fitted on the whole frozen corpus (IDF depends on the corpus).
+- Profile text: demonstrated skills, repository languages and READMEs
+  (``build_profile_text``).
+- Similarity: cosine, clipped to [0, 1]; a job with an empty description
+  scores 0.
+- Vectorizer: ``TFIDF_VECTORIZER_SETTINGS``. A test checks that the runtime
+  vectorizer uses exactly these values, including the scikit-learn defaults the
+  baseline relies on, so neither a code change nor a library default change
+  goes unnoticed.
 """
 
 from __future__ import annotations
+
+from typing import Any
+
+import sklearn
 
 from app.services.github_analyzer import RepoAnalysisInput, analyze_github_profile
 from app.services.matchers.base import MatchTarget, ScoringWeights
@@ -20,6 +37,43 @@ from evaluation.dataset import Corpus, EvalProfile
 
 V1_WEIGHTS = ScoringWeights(overlap=0.65, recency=0.20, tfidf=0.15)
 
+TFIDF_VECTORIZER_SETTINGS: dict[str, Any] = {
+    # Set explicitly by the matcher.
+    "stop_words": "english",
+    "lowercase": True,
+    "token_pattern": r"(?u)\b\w[\w+#.-]*\b",
+    # scikit-learn defaults the baseline relies on.
+    "analyzer": "word",
+    "ngram_range": (1, 1),
+    "min_df": 1,
+    "max_df": 1.0,
+    "max_features": None,
+    "binary": False,
+    "strip_accents": None,
+    "norm": "l2",
+    "use_idf": True,
+    "smooth_idf": True,
+    "sublinear_tf": False,
+}
+
+
+def baseline_config() -> dict[str, Any]:
+    """The baseline's fixed configuration, JSON-ready, for evaluation reports."""
+    return {
+        "weights": {
+            "overlap": V1_WEIGHTS.overlap,
+            "recency": V1_WEIGHTS.recency,
+            "tfidf": V1_WEIGHTS.tfidf,
+        },
+        "vectorizer": {
+            key: list(value) if isinstance(value, tuple) else value
+            for key, value in TFIDF_VECTORIZER_SETTINGS.items()
+        },
+        "documents": "description_clean of every corpus job",
+        "reference_time": "corpus exported_at",
+        "scikit_learn_version": sklearn.__version__,
+    }
+
 
 class TfidfBaselineRanker:
     """Ranks the frozen corpus exactly as POST /analyses/match v1 would score it."""
@@ -28,6 +82,9 @@ class TfidfBaselineRanker:
 
     def __init__(self, taxonomy: SkillTaxonomy | None = None) -> None:
         self._taxonomy = taxonomy or SkillTaxonomy.from_json_file(DEFAULT_TAXONOMY_PATH)
+
+    def config(self) -> dict[str, Any]:
+        return {**baseline_config(), "taxonomy_version": self._taxonomy.version}
 
     def rank(self, profile: EvalProfile, corpus: Corpus) -> list[str]:
         request = profile.request

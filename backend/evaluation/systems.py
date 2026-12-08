@@ -21,6 +21,10 @@ class Ranker(Protocol):
     def rank(self, profile: EvalProfile, corpus: Corpus) -> list[str]: ...
 
 
+# A ranker may also offer ``config() -> dict``: its fixed settings, which the
+# evaluation report records next to its metrics.
+
+
 def _tfidf_v1() -> Ranker:
     from evaluation.baselines.tfidf import TfidfBaselineRanker
 

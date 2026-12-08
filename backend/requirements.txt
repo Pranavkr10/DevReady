@@ -31,3 +31,20 @@ aiosqlite==0.22.1
 greenlet==3.5.6
 pytest==9.2.0
 pytest-asyncio==1.5.0
+# Text embeddings (Phase 5.4.3b): ONNX Runtime CPU and the Hugging Face tokenizer.
+# huggingface-hub comes with tokenizers; the runtime never imports it (D2, option A).
+numpy==2.5.5
+onnxruntime==1.32.0
+flatbuffers==25.12.19
+packaging==26.4
+protobuf==7.36.2
+tokenizers==0.23.3
+huggingface-hub==2.6.0
+hf-xet==1.8.0
+httpx2==2.18.0
+httpcore2==2.18.0
+truststore==0.10.5
+filelock==4.3.3
+fsspec==2026.9.0
+tqdm==4.70.1
+colorama==0.4.6 ; sys_platform == "win32"

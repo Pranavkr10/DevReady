@@ -22,7 +22,7 @@ Tie-breakers:
 
 ## Workflow
 
-1. **Corpus**: `python -m evaluation.export_corpus` freezes the eligible jobs into `evaluation/data/corpus.json`. Do this once per evaluation round. Labels refer to it by job ID.
+1. **Corpus**: `python -m evaluation.export_corpus` freezes the eligible jobs into `evaluation/data/corpus.json`. Do this once per evaluation round. Labels refer to it by job ID. Eligible means active, normalized by the current code and taxonomy, and with at least one skill, so run the reviewed backfill first. The export prints the corpus `fingerprint`; note it with the labels. Every report repeats it, and loading refuses a corpus edited after export.
 2. **Profile**: save the frozen `/match` request as `evaluation/data/profiles/PNN.json`:
 
    ```json

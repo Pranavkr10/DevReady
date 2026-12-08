@@ -81,6 +81,7 @@ def evaluate_systems(
     profiles = dataset.profiles_in_split(split)
     report: dict[str, Any] = {
         "corpus_id": dataset.corpus.corpus_id,
+        "corpus_fingerprint": dataset.corpus.fingerprint,
         "split": split,
         "profiles": [p.profile_id for p in profiles],
         "systems": {},
@@ -92,7 +93,9 @@ def evaluate_systems(
             ranked = ranker.rank(profile, dataset.corpus)
             per_profile.append(evaluate_profile(profile.profile_id, ranked, labels))
         summary = summarize(per_profile, seed=seed)
+        config = getattr(ranker, "config", None)
         report["systems"][ranker.name] = {
+            "config": config() if callable(config) else None,
             "per_profile": [m.as_dict() for m in per_profile],
             "summary": {
                 name: {

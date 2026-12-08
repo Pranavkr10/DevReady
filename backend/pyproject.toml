@@ -10,6 +10,7 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 markers = [
     "postgres: needs a real PostgreSQL server via DEVREADY_TEST_POSTGRES_URL (skipped otherwise)",
+    "model: needs the pinned embedding model files via DEVREADY_TEST_MODEL_DIR (skipped otherwise)",
 ]
 
 [tool.ruff]

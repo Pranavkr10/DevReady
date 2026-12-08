@@ -103,6 +103,7 @@ finds DevReady tables and points here.
 | `0003_profiles_and_snapshots` | `developer_profiles`, `profile_snapshots`, `repositories`, `repository_snapshots` |
 | `0004_analysis` | `analysis_runs`, `analysis_run_skills`, `developer_skills`, `job_matches` |
 | `0005_job_normalization_metadata` | Columns only: `job_postings.normalization_version`, `taxonomy_version`, `normalized_at`, `provider_remote`, index `ix_job_postings_versions`, check `ck_job_postings_normalization_version_non_negative`; `job_matches.job_content_hash` |
+| `0006_job_embeddings` | `job_embeddings` (one aggregated MiniLM vector per job and `embedding_version`; FK to `job_postings` ON DELETE CASCADE; CHECKs on `dim`, `window_count`, `token_count`, `length(vector) = dim * 4`; unique (`job_id`, `embedding_version`); index (`embedding_version`, `updated_at`)) |
 
 `developer_skills` is in `0004` because it references `analysis_runs`.
 
@@ -147,6 +148,33 @@ Locks: on about 6,000 jobs, the `ADD COLUMN`s, the `CREATE INDEX` and the
 `CHECK` should take under a second (not measured), but they briefly block writes to
 `job_postings`. Do not run it during a sync.
 
+## Testing 0006 on a Neon branch (not applied yet)
+
+`0006` creates one new, empty table and changes no existing data. It needs
+`0005` first. Test it like `0005`, on a throwaway branch only:
+
+1. Create a branch from main and copy its **direct** connection string
+   (Connection pooling off). In a new PowerShell window in `backend`, point
+   `DATABASE_URL_UNPOOLED`, `DATABASE_MIGRATION_URL`, `DATABASE_URL` and
+   `DEVREADY_TEST_POSTGRES_URL` at it (as for `0005`).
+2. `.venv\Scripts\python.exe scripts\db_check.py --migration`: the host must be
+   the branch's, without `-pooler`.
+3. Upgrade, check, downgrade, upgrade again:
+   ```powershell
+   .venv\Scripts\alembic.exe upgrade head
+   .venv\Scripts\python.exe scripts\db_check.py --migration   # 0006_job_embeddings, 13 tables
+   .venv\Scripts\alembic.exe downgrade 0005_job_normalization_metadata
+   .venv\Scripts\alembic.exe upgrade head
+   ```
+4. Run the PostgreSQL tests:
+   `.venv\Scripts\python.exe -m pytest -m postgres -v`. This now includes
+   `test_postgres_embeddings.py`, which checks the CHECKs, the unique key and
+   the cascade inside a transaction it rolls back. It writes nothing that stays.
+5. Close the window and delete the branch.
+
+`db_check` also reports Neon's sample table `playing_with_neon` as drift if it
+exists; that is not DevReady's.
+
 Every revision has a full downgrade. On production, prefer a forward fix over a
 downgrade: downgrading `0003`/`0004` drops profile and analysis history.
 
@@ -154,6 +182,21 @@ Writing a new migration: change the models, then
 `alembic revision -m "describe change"` and write `upgrade()`/`downgrade()`
 explicitly (autogenerate against a scratch SQLite or Neon branch can draft it).
 `tests/integration/test_migrations.py` fails if models and migrations drift.
+
+## Job sync lock
+
+Only one job sync runs at a time, across the CLI, the HTTP endpoint and the
+scheduler. On PostgreSQL this is a session-level advisory lock,
+`pg_try_advisory_lock(0x44525359, 1)`, held on one dedicated connection to the
+**direct** URL (`DATABASE_URL_UNPOOLED`); pooled hosts are refused.
+
+While the lock is held, that connection checks every
+`JOB_SYNC_LOCK_HEARTBEAT_SECONDS` (default 30) that its session still holds the
+lock (`pg_locks`, 10 s timeout). If the check fails, times out or finds the lock
+gone, the lock is presumed lost: the sync stops before its next page with a
+`LockLost` error, reports `lock_lost: true` and `partial_failure`, and the CLI
+exits with 1. Expiry still runs. A lost lock means another sync may already be
+running; writes are idempotent, so no data is at risk.
 
 ## Tests
 

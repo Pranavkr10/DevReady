@@ -27,6 +27,7 @@ EXPECTED_REVISIONS = [
     "0003_profiles_and_snapshots",
     "0004_analysis",
     "0005_job_normalization_metadata",
+    "0006_job_embeddings",
 ]
 TABLES_AT = {
     "0001_job_postings": {"job_postings"},
@@ -41,8 +42,9 @@ TABLES_AT = {
         "repositories",
         "repository_snapshots",
     },
-    "0004_analysis": set(Base.metadata.tables),
-    "0005_job_normalization_metadata": set(Base.metadata.tables),
+    "0004_analysis": set(Base.metadata.tables) - {"job_embeddings"},
+    "0005_job_normalization_metadata": set(Base.metadata.tables) - {"job_embeddings"},
+    "0006_job_embeddings": set(Base.metadata.tables),
 }
 FAKE_PASSWORD = "npg_FAKEpassw0rd"
 
@@ -152,7 +154,7 @@ def test_postgres_ddl_renders_expected_types_and_constraints() -> None:
     sql = _postgres_sql(neon_like)
 
     assert FAKE_PASSWORD not in sql
-    assert sql.count("CREATE TABLE") == 13  # 12 app tables + alembic_version
+    assert sql.count("CREATE TABLE") == 14  # 13 app tables + alembic_version
     assert sql.strip().startswith("BEGIN;") and sql.strip().endswith("COMMIT;")
     assert sql.count("JSONB") == 15
     assert "id UUID NOT NULL" in sql
@@ -311,3 +313,90 @@ def test_baseline_full_create_all_database_by_stamping_head(tmp_path: Path) -> N
 def test_alembic_ini_has_no_database_url() -> None:
     text = (BACKEND_ROOT / "alembic.ini").read_text(encoding="utf-8")
     assert "sqlalchemy.url" not in text.split("[loggers]")[0].replace("# ", "")
+
+
+# --- 0006 job_embeddings -------------------------------------------------------------
+
+
+def test_0006_creates_job_embeddings_on_postgres() -> None:
+    sql = _postgres_sql(f"postgresql://u:{FAKE_PASSWORD}@ep-example.aws.neon.tech/neondb")
+    table = sql[sql.index("CREATE TABLE job_embeddings") :]
+    table = table[: table.index(";")]
+    for fragment in (
+        "embedding_version VARCHAR(128) NOT NULL",
+        "input_hash VARCHAR(64) NOT NULL",
+        "dim SMALLINT NOT NULL",
+        "window_count SMALLINT NOT NULL",
+        "windows_truncated BOOLEAN DEFAULT false NOT NULL",
+        "token_count INTEGER NOT NULL",
+        "vector BYTEA NOT NULL",
+        "created_at TIMESTAMP WITH TIME ZONE NOT NULL",
+        "CONSTRAINT ck_job_embeddings_dim_range CHECK (dim BETWEEN 1 AND 4096)",
+        "CONSTRAINT ck_job_embeddings_window_count_positive CHECK (window_count >= 1)",
+        "CONSTRAINT ck_job_embeddings_token_count_non_negative CHECK (token_count >= 0)",
+        "CONSTRAINT ck_job_embeddings_vector_length CHECK (length(vector) = dim * 4)",
+        "FOREIGN KEY(job_id) REFERENCES job_postings (id) ON DELETE CASCADE",
+        "CONSTRAINT uq_job_embeddings_job_id_embedding_version UNIQUE (job_id, embedding_version)",
+    ):
+        assert fragment in table, fragment
+    assert (
+        "CREATE INDEX ix_job_embeddings_version_updated ON job_embeddings "
+        "(embedding_version, updated_at)"
+    ) in sql
+
+
+def _insert_job(conn: sqlite3.Connection, job_hex: str) -> None:
+    conn.execute(
+        "INSERT INTO job_postings (id, external_id, content_hash, source, title, company, "
+        "is_remote, employment_types, description_raw, description_clean, url, tags, "
+        "required_skills, preferred_skills, first_seen_at, last_seen_at, expires_at, "
+        f"is_expired) VALUES ('{job_hex}', 'j-{job_hex[-4:]}', 'h', 'arbeitnow', 'Dev', "
+        "'Acme', 0, '[]', '', '', 'u', '[]', '[]', '[]', '2026-12-01', '2026-12-01', "
+        "'2026-12-31', 0)"
+    )
+
+
+def _insert_embedding(
+    conn: sqlite3.Connection, row_hex: str, job_hex: str, *, dim: int = 2, nbytes: int = 8
+) -> None:
+    conn.execute(
+        "INSERT INTO job_embeddings (id, job_id, embedding_version, input_hash, dim, "
+        "window_count, token_count, vector, created_at, updated_at) VALUES "
+        f"('{row_hex}', '{job_hex}', 'v1', 'h', {dim}, 1, 3, ?, '2026-12-08', '2026-12-08')",
+        (b"\x00" * nbytes,),
+    )
+
+
+def test_0006_enforces_constraints_and_cascades_on_sqlite(tmp_path: Path) -> None:
+    db_file = tmp_path / "emb.db"
+    command.upgrade(alembic_config(sqlite_url(db_file)), "head")
+    job = "00000000000000000000000000000001"
+    with sqlite3.connect(db_file) as conn:
+        conn.execute("PRAGMA foreign_keys = ON")
+        _insert_job(conn, job)
+        _insert_embedding(conn, "000000000000000000000000000000a1", job)
+        assert conn.execute("SELECT windows_truncated FROM job_embeddings").fetchone() == (
+            0,
+        )  # server default false
+        with pytest.raises(sqlite3.IntegrityError, match="vector_length"):
+            _insert_embedding(conn, "000000000000000000000000000000a2", job, nbytes=7)
+        with pytest.raises(sqlite3.IntegrityError, match="UNIQUE"):
+            _insert_embedding(conn, "000000000000000000000000000000a3", job)  # same version
+        conn.execute(f"DELETE FROM job_postings WHERE id = '{job}'")
+        assert conn.execute("SELECT count(*) FROM job_embeddings").fetchone() == (0,)
+
+
+def test_0006_downgrade_drops_only_job_embeddings(tmp_path: Path) -> None:
+    db_file = tmp_path / "down6.db"
+    cfg = alembic_config(sqlite_url(db_file))
+    command.upgrade(cfg, "head")
+    job = "00000000000000000000000000000002"
+    with sqlite3.connect(db_file) as conn:
+        _insert_job(conn, job)
+        _insert_embedding(conn, "000000000000000000000000000000b1", job)
+    command.downgrade(cfg, "0005_job_normalization_metadata")
+    assert "job_embeddings" not in _tables(db_file)
+    with sqlite3.connect(db_file) as conn:
+        assert conn.execute("SELECT count(*) FROM job_postings").fetchone() == (1,)
+    command.upgrade(cfg, "head")
+    assert _version(db_file) == "0006_job_embeddings"
