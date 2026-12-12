@@ -57,6 +57,8 @@ export interface AnalysisMeta {
   matcher_version: string;
   /** Active jobs removed by the filters before scoring. */
   jobs_excluded: number;
+  /** Filters sent but not supported by the API yet, so they had no effect. */
+  ignored_filters?: string[];
 }
 
 /**

@@ -58,7 +58,7 @@ function Rail() {
       <HoverTip
         content={
           mock
-            ? "Mock data: the backend has no endpoint that analyzes a GitHub username yet."
+            ? "Mock data: requests don't reach the DevReady API."
             : "Live: requests go to the DevReady API."
         }
       >

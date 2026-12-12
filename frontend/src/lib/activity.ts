@@ -8,7 +8,7 @@ export function activityFor(days: number | null): { activity_status: ActivitySta
 }
 
 /** Why the analyzer skips a repository (GitHubRepository.is_eligible), or null. */
-export function skipReason(r: { is_fork: boolean; is_archived: boolean; size: number }): string | null {
+export function skipReason(r: { is_fork?: boolean; is_archived?: boolean; size?: number }): string | null {
   if (r.is_fork) return "fork";
   if (r.is_archived) return "archived";
   if (r.size === 0) return "empty";

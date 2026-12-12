@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.deps import get_skill_taxonomy
+from app.api.errors import APIError, api_error_handler
 from app.api.v1 import api_v1_router
 from app.core.app_logging import configure_logging
 from app.core.config import settings
@@ -74,6 +75,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.add_exception_handler(APIError, api_error_handler)
 app.include_router(api_v1_router)
 
 

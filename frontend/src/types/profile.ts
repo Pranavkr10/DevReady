@@ -38,10 +38,14 @@ export interface ProfileRepo {
   topics: string[];
   stargazers_count: number;
   forks_count: number;
+  /**
+   * Not returned by the API: it already leaves out forks, archived and empty
+   * repositories. Kept optional for mock data that shows skipped repos.
+   */
   /** KB, as GitHub reports it; 0 means empty. */
-  size: number;
-  is_fork: boolean;
-  is_archived: boolean;
+  size?: number;
+  is_fork?: boolean;
+  is_archived?: boolean;
   pushed_at: string | null;
   /** RepoSummary fields; null for repos the analyzer skips (forks, archived, empty). */
   analysis: {
@@ -55,13 +59,15 @@ export interface ProfileRepo {
   } | null;
 }
 
-/** Proposed response for GET /api/v1/profiles/{username} (not served today). */
+/** GET /api/v1/profiles/{username} (ProfileOverviewResponse in backend/app/schemas/profiles.py). */
 export interface ProfileOverview {
   user: GitHubUserSummary;
   /** ProfileSnapshot.fetched_at */
   fetched_at: string;
   /** fresh = fetched now; cached = within PROFILE_CACHE_TTL_MINUTES; stale = fallback after a GitHub failure. */
   cache_status: CacheStatus;
+  /** Whether open issues were fetched with this snapshot. */
+  include_issues?: boolean;
   /** ProfileSnapshot.is_partial: some repositories couldn't be fetched. */
   is_partial: boolean;
   attempted_repo_count: number;

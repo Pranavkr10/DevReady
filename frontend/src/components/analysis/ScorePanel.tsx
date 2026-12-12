@@ -84,8 +84,8 @@ export function ScorePanel({
       >
         <div className="space-y-2.5">
           <p className="leading-relaxed text-muted-foreground">
-            Proposed metric. The backend doesn&apos;t compute a market-fit score yet, so this number is mock data.
-            Everything listed under it is derived from the returned matches and works with the real API.
+            Your best match score among the stored jobs that were scored. It isn&apos;t a separate readiness
+            model: it&apos;s the top job&apos;s match score, so it rises with skills those jobs ask for.
           </p>
           <dl className="space-y-1 font-mono text-[11px]">
             <Row k="jobs evaluated" v={match.total_jobs_evaluated.toLocaleString()} />

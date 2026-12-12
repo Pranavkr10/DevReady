@@ -1,12 +1,14 @@
 import type { ProfileOverview, ProfileParams } from "@/types/profile";
-import { EndpointUnavailableError } from "./analyses";
+import { api } from "./api";
 
-/**
- * Real profile service. The backend fetches and analyzes GitHub profiles
- * internally but exposes no endpoint for them yet, so this fails honestly.
- */
+/** Fetching a profile that isn't cached can take a while (see analyses.ts). */
+const PROFILE_TIMEOUT_MS = 120_000;
+
+/** GET /api/v1/profiles/{username} */
 export async function getProfile(username: string, params?: ProfileParams): Promise<ProfileOverview> {
-  void username;
-  void params;
-  throw new EndpointUnavailableError("The DevReady API doesn't have a profile endpoint yet.");
+  const { data } = await api.get<ProfileOverview>(`/profiles/${encodeURIComponent(username)}`, {
+    params: params?.refresh ? { refresh: true } : undefined,
+    timeout: PROFILE_TIMEOUT_MS,
+  });
+  return data;
 }

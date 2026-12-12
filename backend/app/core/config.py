@@ -88,6 +88,13 @@ class Settings(BaseSettings):
     GITHUB_MANIFEST_MAX_BYTES: int = Field(default=65536, ge=1)
     GITHUB_FETCH_TIMEOUT_SECONDS: float = Field(default=45.0, gt=0)
 
+    # Limits on GitHub profile fetches (cache hits are never counted). One fetch
+    # costs about 82 GitHub calls at GITHUB_MAX_REPOS=20, against 5,000 per hour
+    # for the token. 0 disables a limit. In-process: reset on restart.
+    PROFILE_FETCH_LIMIT_PER_CLIENT: int = Field(default=10, ge=0)
+    PROFILE_FETCH_LIMIT_GLOBAL: int = Field(default=40, ge=0)
+    PROFILE_FETCH_LIMIT_WINDOW_SECONDS: int = Field(default=3600, ge=1)
+
     # Analysis persistence.
     ANALYSIS_STORED_MATCHES: int = Field(default=50, ge=1, le=200)
 

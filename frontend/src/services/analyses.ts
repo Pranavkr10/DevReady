@@ -11,21 +11,21 @@ export class EndpointUnavailableError extends Error {
 }
 
 /**
- * Real analysis service.
- *
- * The backend has no endpoint that takes a GitHub username and runs the
- * whole analysis. The only matching endpoint, POST /analyses/match, needs
- * repositories the caller has already fetched. Until that exists this
- * fails honestly instead of inventing behaviour.
+ * A first analysis fetches the GitHub profile (dozens of GitHub calls), and a
+ * sleeping Render instance takes about a minute to wake, so allow more than
+ * the client's default 30 seconds.
  */
+const ANALYSIS_TIMEOUT_MS = 120_000;
+
+/** POST /api/v1/analyses/github — fetch (or reuse) the profile and rank stored jobs. */
 export async function runAnalysis(request: AnalysisRequest): Promise<AnalysisResult> {
-  void request;
-  throw new EndpointUnavailableError(
-    "The DevReady API doesn't have an endpoint that analyzes a GitHub username yet.",
-  );
+  const { data } = await api.post<AnalysisResult>("/analyses/github", request, {
+    timeout: ANALYSIS_TIMEOUT_MS,
+  });
+  return data;
 }
 
-/** POST /api/v1/analyses/match — exists today; needs pre-fetched repositories. */
+/** POST /api/v1/analyses/match — needs pre-fetched repositories. */
 export async function matchProfile(request: MatchRequest): Promise<MatchResponse> {
   const { data } = await api.post<MatchResponse>("/analyses/match", request);
   return data;

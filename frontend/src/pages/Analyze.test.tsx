@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { setMockScenario, type MockScenario } from "@/mocks/analysis";
+import { buildMockResult, setMockScenario, type MockScenario } from "@/mocks/analysis";
+import { api } from "@/services/api";
 import { mockConfig } from "@/services/mock/analyses";
 import { renderApp } from "@/test/render";
 
@@ -9,7 +10,10 @@ beforeEach(() => {
   mockConfig.delayMs = 40;
   setMockScenario("success");
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
 
 /** Stepper rows read "<label> — <state>" across two nodes. */
 const step = (t: string) => (_: string, el: Element | null) => el?.tagName === "P" && el.textContent === t;
@@ -153,7 +157,7 @@ describe("Analyze run", () => {
     await user.keyboard("{Enter}");
     expect(ring).toHaveAttribute("aria-expanded", "true");
     expect(await screen.findByText(/pinned · esc to close/)).toBeInTheDocument();
-    expect(screen.getByText(/proposed metric/i)).toBeInTheDocument();
+    expect(screen.getByText(/best match score among the stored jobs/i)).toBeInTheDocument();
     await user.keyboard("{Escape}");
     await waitFor(() => expect(ring).toHaveAttribute("aria-expanded", "false"));
   });
@@ -201,8 +205,26 @@ describe("mock → real swap", () => {
     renderApp();
     expect(screen.queryByLabelText("Mock scenario")).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("GitHub username"), "octocat");
+    const post = vi
+      .spyOn(api, "post")
+      .mockImplementation(async (_url, request) => ({ data: buildMockResult("success", request as never) }));
     await user.click(screen.getByRole("button", { name: /run analysis/i }));
-    expect(await screen.findByText(/doesn't have an endpoint that analyzes a github username/i)).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: /results for @octocat/i })).toBeInTheDocument();
+    expect(post).toHaveBeenCalledTimes(1);
+    const [url, body, config] = post.mock.calls[0];
+    expect(url).toBe("/analyses/github");
+    expect(body).toMatchObject({ username: "octocat", include_issues_and_prs: true });
+    expect(config).toMatchObject({ timeout: 120_000 });
+  });
+
+  it("shows the API's error message when the real service fails", async () => {
+    vi.stubEnv("VITE_USE_MOCKS", "false");
+    const user = userEvent.setup();
+    renderApp();
+    vi.spyOn(api, "post").mockRejectedValue(new Error("That isn't a valid GitHub username."));
+    await user.type(screen.getByLabelText("GitHub username"), "octocat");
+    await user.click(screen.getByRole("button", { name: /run analysis/i }));
+    expect(await screen.findByText("That isn't a valid GitHub username.")).toBeInTheDocument();
   });
 });
 

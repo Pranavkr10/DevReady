@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setMockScenario } from "@/mocks/analysis";
 import { resetMockHistory } from "@/mocks/history";
-import { setProfileScenario } from "@/mocks/profile";
+import { buildMockProfile, setProfileScenario } from "@/mocks/profile";
+import { api } from "@/services/api";
 import { mockConfig } from "@/services/mock/analyses";
 import { mockProfileConfig } from "@/services/mock/profile";
 import { renderApp } from "@/test/render";
@@ -15,7 +16,10 @@ beforeEach(() => {
   setProfileScenario("profile");
   resetMockHistory();
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
 
 const repos = () => screen.findByRole("list", { name: "Repositories" });
 const repoNames = (list: HTMLElement) =>
@@ -106,10 +110,14 @@ describe("Profile states", () => {
     await repos();
   });
 
-  it("says so honestly against the real API", async () => {
+  it("loads from the real profile endpoint", async () => {
     vi.stubEnv("VITE_USE_MOCKS", "false");
+    const get = vi
+      .spyOn(api, "get")
+      .mockResolvedValue({ data: buildMockProfile("octocat", "profile", false) });
     renderApp("/profile?user=octocat");
-    expect(await screen.findByText(/doesn't have a profile endpoint yet/)).toBeInTheDocument();
+    await repos();
+    expect(get).toHaveBeenCalledWith("/profiles/octocat", expect.objectContaining({ timeout: 120_000 }));
     expect(screen.queryByLabelText("Mock scenario")).not.toBeInTheDocument();
   });
 });
