@@ -12,7 +12,7 @@ evidence behind the profile.
 ```{=html}
 <p align="center">
 ```
-`<a href="https://devready-29xc.onrender.com">`{=html}`<strong>`{=html}🚀
+`<a href="https://devready-29xc.onrender.com">`{=html}`<strong>`{=html}
 Try DevReady`</strong>`{=html}`</a>`{=html}   ·  
 `<a href="https://github.com/Pranavkr10/DevReady">`{=html}Source
 code`</a>`{=html}   ·  
