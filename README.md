@@ -449,12 +449,7 @@ automatically on application startup.
 -   Live application: https://devready-29xc.onrender.com
 -   API documentation: https://devready-api.onrender.com/docs
 
-## Project documentation
 
-For a deeper explanation of the product workflow, architecture, matching
-formula, data model, ingestion decisions, caching, concurrency handling,
-testing strategy, deployment, and known limitations, see
-**[PROJECT_WALKTHROUGH.md](./PROJECT_WALKTHROUGH.md)**.
 
 ------------------------------------------------------------------------
 
